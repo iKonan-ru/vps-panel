@@ -1,4 +1,5 @@
 import { MobileActions } from '@/components/mobile-actions';
+import { ServerOrigin } from '@/components/server-origin';
 import { Alert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -166,6 +167,7 @@ export function ServicesPage() {
                       >
                         {r.name}
                       </Link>
+                      <ServerOrigin id={r.serverId} className="block" />
                       {r.status !== 'online' && (
                         <div className="text-xs text-muted">не в сети: данные прошлого опроса</div>
                       )}
@@ -190,16 +192,19 @@ export function ServicesPage() {
           <div className="flex flex-col gap-3 md:hidden">
             {data.rows.map((r) => (
               <Card key={r.serverId} className="flex flex-col gap-2 p-3.5">
-                <Link
-                  to="/servers/$id"
-                  params={{ id: r.serverId }}
-                  className="font-semibold text-text"
-                >
-                  {r.name}
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <Link
+                    to="/servers/$id"
+                    params={{ id: r.serverId }}
+                    className="font-semibold text-text"
+                  >
+                    {r.name}
+                  </Link>
+                  <ServerOrigin id={r.serverId} />
                   {r.status !== 'online' && (
-                    <span className="ml-2 text-xs font-normal text-muted">не в сети</span>
+                    <span className="text-xs font-normal text-muted">не в сети</span>
                   )}
-                </Link>
+                </div>
                 {data.standard.map((s) => {
                   const tab = tabFor(s, r.cells[s.key]);
                   return (

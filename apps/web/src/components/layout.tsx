@@ -80,12 +80,16 @@ export function AppLayout({ login, name }: { login: string; name: string }) {
   // Ключ страницы для проявления. Страница - та, что уже на экране: пока грузится код новой,
   // роутер держит старую, а адрес уже новый - ключ по адресу перемонтировал бы старую страницу
   // (мерцание при первом переходе). Вкладки сервера (/servers/<id>/<вкладка>) - одна страница:
-  // шапка сервера общая для всех вкладок и не проявляется заново (вкладка - сама, в server.tsx).
+  // шапка сервера общая для всех вкладок и не проявляется заново (вкладка - сама, в server.tsx);
+  // так же вкладки настроек.
   const shownPath = useRouterState({
     select: (s) => {
       const leaf = s.matches[s.matches.length - 1];
       if (leaf?.routeId === '/app/servers/$id/$tab' || leaf?.routeId === '/app/servers/$id')
         return `/servers/${leaf.params.id}`;
+      // вкладки настроек - тоже одна страница
+      if (leaf?.routeId === '/app/settings/$tab' || leaf?.routeId === '/app/settings')
+        return '/settings';
       return (s.resolvedLocation ?? s.location).pathname;
     },
   });

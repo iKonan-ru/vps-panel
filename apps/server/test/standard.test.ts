@@ -28,7 +28,7 @@ describe('standardCells', () => {
         svc('wdtt'),
         svc('openflux', {
           version: '1.2.0',
-          details: { channels: [{ channel: 'main' }, { channel: 'vp-1' }], autoupdate: true },
+          details: { channels: [{ channel: 'main' }, { channel: 'vp-1' }], autoupdate: false },
         }),
         svc('naive', { details: { domain: 'hoster.example.com', down: false } }),
       ],
@@ -80,10 +80,25 @@ describe('standardCells', () => {
         },
       ],
     });
-    expect(c.openflux).toMatchObject({
-      state: 'warn',
-      hint: 'канал main: failed, автообновление ядра выключено',
+    // выключенное автообновление ядра - норма (ядро закреплено), в отклонениях только канал
+    expect(c.openflux).toMatchObject({ state: 'warn', hint: 'канал main: failed' });
+    const on = standardCells({
+      services: [
+        svc('openflux', { version: '1.4.2', details: { channels: [], autoupdate: true } }),
+      ],
+      awg: null,
+      updates: [],
     });
+    expect(on.openflux).toMatchObject({ state: 'warn' });
+    expect(on.openflux.hint).toContain('обновите ядро');
+    const off = standardCells({
+      services: [
+        svc('openflux', { version: '1.7.3', details: { channels: [], autoupdate: false } }),
+      ],
+      awg: null,
+      updates: [],
+    });
+    expect(off.openflux.state).toBe('ok');
     expect(c.xui).toMatchObject({ state: 'warn' });
     expect(c.xui.hint).toContain('нет своих inbound');
     expect(c.xui.hint).toContain('узлов группы 3X-UI: 5');

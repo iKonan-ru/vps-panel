@@ -206,6 +206,12 @@ const settingsRoute = createRoute({
   path: '/settings',
   component: SettingsPage,
 });
+/** Вкладка настроек в адресе: /settings/notify, /settings/servers и т.д. */
+const settingsTabRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/settings/$tab',
+  component: SettingsPage,
+});
 const accountRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account',
@@ -230,6 +236,7 @@ const routeTree = rootRoute.addChildren([
     clientServerRoute,
     appsRoute,
     settingsRoute,
+    settingsTabRoute,
     accountRoute,
   ]),
 ]);

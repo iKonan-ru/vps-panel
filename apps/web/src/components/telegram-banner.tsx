@@ -29,7 +29,7 @@ export function TelegramBanner() {
       {data.pending > 0 ? `, отложено сообщений: ${data.pending}` : ''}
       {'. '}
       {data.lastError && <span className="break-words">{data.lastError}. </span>}
-      <Link to="/settings" className="underline">
+      <Link to="/settings/$tab" params={{ tab: 'notify' }} className="underline">
         Настройки
       </Link>
     </Alert>

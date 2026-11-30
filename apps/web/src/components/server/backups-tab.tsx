@@ -90,7 +90,8 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
               label: 'Скачать',
               icon: <Download className="size-3.5" />,
               disabled: true,
-              title: 'Нет пароля резервных копий: его задают в \u00abНастройках\u00bb',
+              title:
+                'Нет пароля резервных копий: его задают в \u00abНастройках\u00bb, вкладка \u00abПанель\u00bb',
             },
         {
           key: 'restore',

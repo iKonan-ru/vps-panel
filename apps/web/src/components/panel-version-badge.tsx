@@ -20,7 +20,8 @@ export function PanelVersionBadge({ compact = false }: { compact?: boolean }) {
   if (!version && !top) return null;
   return (
     <Link
-      to="/settings"
+      to="/settings/$tab"
+      params={{ tab: 'panel' }}
       hash={PANEL_VERSION_ANCHOR}
       title={title}
       aria-label={title}

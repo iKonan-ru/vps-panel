@@ -16,6 +16,7 @@ import { bytes, expiresLabel } from '@/lib/format';
 import { serverLock } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import type { ServerDetail } from '@vps/protocol';
 import { Pencil, Plus, Power, QrCode as QrCodeIcon, Trash2, Unlink } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
@@ -79,7 +80,11 @@ export function WdttTab({ s }: { s: ServerDetail }) {
       {data.hashes === 0 && (
         <Alert tone="info">
           Хеши звонков VK не заданы: клиентам нужно добавить свои в приложении. Общие хеши задаются
-          в &laquo;Настройках&raquo;.
+          в{' '}
+          <Link to="/settings/$tab" params={{ tab: 'services' }} className="underline">
+            &laquo;Настройках&raquo;
+          </Link>
+          .
         </Alert>
       )}
       <Section

@@ -94,14 +94,17 @@ export function standardCells(o: {
     };
   };
 
-  // OpenFlux: каналы и автообновление ядра по инвентарю; упал канал - warn
+  // OpenFlux: каналы по инвентарю; упал канал - warn. Автообновление ядра должно быть выключено
+  // (ядро закреплено агентом): включено - сервер ещё на прежнем ядре, кнопка - на вкладке OpenFlux
   const of = svc('openflux');
   let ofCell: StdCell = { state: 'missing', text: 'нет' };
   if (of) {
     const chans = Array.isArray(of.details?.channels) ? of.details.channels.length : 0;
     const notes = [
       ...(of.details?.down === true ? [String(of.details.downReason ?? 'канал не работает')] : []),
-      ...(of.details?.autoupdate === false ? ['автообновление ядра выключено'] : []),
+      ...(of.details?.autoupdate === true
+        ? ['прежнее автообновление ядра: обновите ядро на вкладке OpenFlux']
+        : []),
     ];
     ofCell = {
       state: notes.length ? 'warn' : 'ok',
