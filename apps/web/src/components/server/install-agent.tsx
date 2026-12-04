@@ -16,13 +16,14 @@ import { type FormEvent, type ReactNode, useState } from 'react';
 
 type Mode = 'password' | 'key' | 'manual';
 
-/** Установка агента: по SSH паролем root, ключом панели или вручную командой. */
+/** Установка агента: по SSH паролем, ключом панели (не под root - через sudo) или вручную командой. */
 export function InstallAgent({
   serverId,
   host,
   onDone,
 }: { serverId: string; host: string; onDone?: (ok: boolean) => void }) {
   const [mode, setMode] = useState<Mode>('password');
+  const [user, setUser] = useState('root');
   const [password, setPassword] = useState('');
   const op = useAction();
   const [actionId, setActionId] = useState<string | null>(null);
@@ -49,7 +50,7 @@ export function InstallAgent({
         setCommand(r.installCommand);
         return;
       }
-      const json = mode === 'password' ? { mode, password } : { mode };
+      const json = mode === 'password' ? { mode, password, user } : { mode, user };
       const r = await api<{ fingerprint: string }>(`/api/servers/${serverId}/ssh-host-key`, {
         method: 'POST',
         json,
@@ -135,7 +136,7 @@ export function InstallAgent({
           <ModeCard
             active={mode === 'password'}
             onClick={() => setMode('password')}
-            title="Пароль root"
+            title="Пароль"
             text="Используется один раз и не хранится"
           />
           <ModeCard
@@ -152,33 +153,47 @@ export function InstallAgent({
           />
         </div>
 
-        {mode === 'password' && (
-          <Field label={<>Пароль root для {host}</>} htmlFor="inst-pass">
-            <Input
-              id="inst-pass"
-              type="password"
-              autoComplete="off"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </Field>
+        {mode !== 'manual' && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Пользователь" htmlFor="inst-user">
+              <Input
+                id="inst-user"
+                autoComplete="off"
+                spellCheck={false}
+                value={user}
+                onChange={(e) => setUser(e.target.value.trim())}
+                pattern="[A-Za-z_][A-Za-z0-9_.\-]{0,31}"
+                required
+              />
+            </Field>
+            {mode === 'password' && (
+              <Field label={<>Пароль для {host}</>} htmlFor="inst-pass">
+                <Input
+                  id="inst-pass"
+                  type="password"
+                  autoComplete="off"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </Field>
+            )}
+          </div>
+        )}
+        {mode !== 'manual' && user !== 'root' && (
+          <div className="text-[13px] text-muted">
+            {mode === 'password'
+              ? 'Установщик запускается через sudo, этот же пароль используется для sudo.'
+              : 'Установщик запускается через sudo: нужен sudo без пароля.'}
+          </div>
         )}
         {mode === 'key' && (
           <div className="flex flex-col gap-2 text-[13px]">
-            <div className="text-muted">Добавление ключа панели, под root:</div>
+            <div className="text-muted">Добавление ключа панели, под {user || 'root'}:</div>
             <pre className="overflow-x-auto console rounded-lg p-3 font-mono text-xs whitespace-pre-wrap break-all">
-              {key.data
-                ? `mkdir -p /root/.ssh && echo '${key.data.publicKey}' >> /root/.ssh/authorized_keys`
-                : 'Загрузка\u2026'}
+              {key.data ? keyCommand(key.data.publicKey) : 'Загрузка\u2026'}
             </pre>
-            <CopyButton
-              text={
-                key.data
-                  ? `mkdir -p /root/.ssh && echo '${key.data.publicKey}' >> /root/.ssh/authorized_keys`
-                  : ''
-              }
-            />
+            <CopyButton text={key.data ? keyCommand(key.data.publicKey) : ''} />
           </div>
         )}
         {mode === 'manual' && command && (
@@ -201,7 +216,7 @@ export function InstallAgent({
           <Button
             type="submit"
             variant="primary"
-            disabled={op.busy || (mode === 'password' && !password)}
+            disabled={op.busy || (mode !== 'manual' && !user) || (mode === 'password' && !password)}
           >
             {mode === 'manual'
               ? command
@@ -234,6 +249,11 @@ export function InstallAgent({
       </Dialog>
     </>
   );
+}
+
+/** Команда добавления ключа панели в authorized_keys текущего пользователя. */
+function keyCommand(publicKey: string) {
+  return `mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo '${publicKey}' >> ~/.ssh/authorized_keys`;
 }
 
 function ModeCard({

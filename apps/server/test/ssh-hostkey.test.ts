@@ -1,16 +1,21 @@
 import type { AddressInfo } from 'node:net';
 import ssh2 from 'ssh2';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HostKeyMismatch, sshRun } from '../src/lib/ssh.js';
+import { HostKeyMismatch, asRoot, sshRun } from '../src/lib/ssh.js';
 
 const { Server, utils } = ssh2;
 
-/** SSH-сервер на localhost: принимает пароль "pw", на exec отвечает "ok" и кодом 0. */
+/** SSH-сервер на localhost: принимает пароль "pw" у root и admin, на exec отвечает "ok" и кодом 0. */
 const hostKey = utils.generateKeyPairSync('ed25519').private;
 const server = new Server({ hostKeys: [hostKey] }, (client) => {
   client
     .on('authentication', (ctx) => {
-      if (ctx.method === 'password' && ctx.password === 'pw') ctx.accept();
+      if (
+        ctx.method === 'password' &&
+        ctx.password === 'pw' &&
+        ['root', 'admin'].includes(ctx.username)
+      )
+        ctx.accept();
       else ctx.reject(['password']);
     })
     .on('ready', () => {
@@ -56,5 +61,26 @@ describe('SSH: ключ хоста', () => {
     expect(err).toBeInstanceOf(HostKeyMismatch);
     expect(String(err.message)).toContain('Сбросить отпечаток SSH');
     expect(String(err.message)).not.toContain('Host denied');
+  });
+});
+
+describe('SSH: вход не под root', () => {
+  it('пользователь передаётся серверу', async () => {
+    const t = { ...target(''), user: 'admin' };
+    expect((await sshRun(t, 'true', () => {})).exitCode).toBe(0);
+    const err = await sshRun({ ...t, user: 'nobody' }, 'true', () => {}).catch((e) => e);
+    expect(String(err.message)).toContain('не принял пароль');
+  });
+
+  it('root - команда как есть, иначе через sudo', () => {
+    const pw = { mode: 'password' as const, password: "p'w" };
+    expect(asRoot('root', pw, 'echo 1')).toEqual({ command: 'echo 1' });
+    expect(asRoot('admin', pw, "echo 'a'")).toEqual({
+      command: `sudo -S -p '' sh -c 'echo '\\''a'\\'''`,
+      input: "p'w\n",
+    });
+    expect(asRoot('admin', { mode: 'key' }, 'echo 1')).toEqual({
+      command: "sudo -n sh -c 'echo 1'",
+    });
   });
 });

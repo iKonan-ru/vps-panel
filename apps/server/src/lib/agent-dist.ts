@@ -8,6 +8,7 @@ import { panelKey } from './agent-channel.js';
 import { sha256 } from './auth.js';
 import { fileSha256 } from './file-send.js';
 import { newToken } from './ids.js';
+import { shellQuote } from './ssh.js';
 
 /** Архитектуры, под которые собирается агент. */
 export const ARCHES = ['linux-amd64', 'linux-arm64'];
@@ -51,8 +52,6 @@ export async function issueRegistration(db: Db, serverId: string): Promise<strin
     .returning({ id: servers.id });
   return res.length ? token : null;
 }
-
-const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
 /**
  * Команда установки агента на сервер: скрипт с панели, одноразовый токен регистрации и ключ

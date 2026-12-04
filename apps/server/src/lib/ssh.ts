@@ -36,9 +36,29 @@ export function keyFingerprint(publicKey: string): string {
 
 type SshAuth = { mode: 'password'; password: string } | { mode: 'key'; privateKey: string };
 
+/** Строка в одинарных кавычках для sh. */
+export const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+/**
+ * Команда от root для входа под другим пользователем: через sudo. С паролем - sudo -S берёт тот же
+ * пароль из stdin (без приглашения в выводе), с ключом - sudo -n, нужен sudo без пароля.
+ */
+export function asRoot(
+  user: string,
+  auth: { mode: 'password'; password: string } | { mode: 'key' },
+  command: string,
+): { command: string; input?: string } {
+  if (user === 'root') return { command };
+  return auth.mode === 'password'
+    ? { command: `sudo -S -p '' sh -c ${shellQuote(command)}`, input: `${auth.password}\n` }
+    : { command: `sudo -n sh -c ${shellQuote(command)}` };
+}
+
 interface SshTarget {
   host: string;
   port: number;
+  /** Пользователь SSH; по умолчанию root. */
+  user?: string;
   auth: SshAuth;
   /** Известный отпечаток хоста; пустая строка - первое подключение (запоминаем). */
   knownFingerprint: string;
@@ -62,7 +82,7 @@ function fingerprint(key: Buffer): string {
 }
 
 /**
- * Выполняет команду от root, стримит вывод. Возвращает код выхода и
+ * Выполняет команду (по умолчанию под root), стримит вывод. Возвращает код выхода и
  * отпечаток хоста (чтобы вызывающий мог его сохранить).
  */
 export async function sshRun(
@@ -119,7 +139,7 @@ export async function sshRun(
       .connect({
         host: target.host,
         port: target.port,
-        username: 'root',
+        username: target.user ?? 'root',
         readyTimeout: 20_000,
         keepaliveInterval: 15_000,
         hostVerifier: (key: Buffer) => {

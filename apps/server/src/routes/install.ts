@@ -7,13 +7,22 @@ import type { Db } from '../db/index.js';
 import { servers } from '../db/schema.js';
 import { actionJournal } from '../lib/action-journal.js';
 import { installCommand, issueRegistration } from '../lib/agent-dist.js';
-import { loadPanelKey, sshRun } from '../lib/ssh.js';
+import { asRoot, loadPanelKey, sshRun } from '../lib/ssh.js';
 import type { UiHub } from '../lib/ui-hub.js';
 
-const AuthSchema = z.discriminatedUnion('mode', [
-  z.object({ mode: z.literal('password'), password: z.string().min(1).max(200) }),
-  z.object({ mode: z.literal('key') }),
-]);
+const AuthSchema = z
+  .discriminatedUnion('mode', [
+    z.object({ mode: z.literal('password'), password: z.string().min(1).max(200) }),
+    z.object({ mode: z.literal('key') }),
+  ])
+  .and(
+    z.object({
+      user: z
+        .string()
+        .regex(/^[a-z_][a-z0-9_.-]{0,31}$/i)
+        .default('root'),
+    }),
+  );
 const InstallBody = AuthSchema.and(
   z.object({
     fingerprint: z
@@ -25,9 +34,10 @@ const InstallBody = AuthSchema.and(
 );
 
 /**
- * Установка агента по SSH. Пароль root используется один раз и нигде не
- * сохраняется; ключ панели - альтернатива для серверов, где он добавлен в
- * authorized_keys. Вывод установщика стримится как обычное действие.
+ * Установка агента по SSH. Пароль используется один раз и нигде не сохраняется; ключ панели -
+ * альтернатива для серверов, где он добавлен в authorized_keys. Не под root установщик
+ * запускается через sudo; пользователь не хранится: дальше панель ходит через агента и ключом
+ * в root, который ставит агент. Вывод установщика стримится как обычное действие.
  */
 export async function installRoutes(
   app: FastifyInstance,
@@ -47,6 +57,7 @@ export async function installRoutes(
     const target = {
       host: row.host,
       port: row.sshPort,
+      user: auth.user,
       knownFingerprint: '',
       auth:
         auth.mode === 'password'
@@ -81,22 +92,24 @@ export async function installRoutes(
     const actionId = journal.background(
       id,
       'agent.install',
-      { mode: auth.mode },
+      { mode: auth.mode, user: auth.user },
       async (action) => {
         const out = (chunk: string) => action.stream('log', chunk);
         out(
-          `Подключаюсь к root@${row.host}:${row.sshPort} (${auth.mode === 'password' ? 'пароль' : 'ключ панели'})...\n`,
+          `Подключаюсь к ${auth.user}@${row.host}:${row.sshPort} (${auth.mode === 'password' ? 'пароль' : 'ключ панели'})...\n`,
         );
         const target = {
           host: row.host,
           port: row.sshPort,
+          user: auth.user,
           knownFingerprint,
           auth:
             auth.mode === 'password'
               ? auth
               : { mode: 'key' as const, privateKey: loadPanelKey(env.DATA_DIR).privateKey },
         };
-        const res = await sshRun(target, installCommand(env, registrationToken), out);
+        const run = asRoot(auth.user, auth, installCommand(env, registrationToken));
+        const res = await sshRun(target, run.command, out, undefined, run.input);
         if (res.fingerprint && res.fingerprint !== knownFingerprint) {
           throw new Error(`SSH: ключ хоста не совпадает с подтверждённым ${knownFingerprint}`);
         }
