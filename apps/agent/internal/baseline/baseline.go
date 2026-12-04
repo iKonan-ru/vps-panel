@@ -290,7 +290,8 @@ func applySSH(ctx context.Context, plan Plan, run runFn, write writeFn, asset as
 	if err := lockout.DisablePasswords(plan.RootKeys); err != nil {
 		return err
 	}
-	// чужие drop-in с PasswordAuthentication yes (cloud-init) - гасим
+	// Чужие drop-in с PasswordAuthentication yes (cloud-init) или PermitRootLogin yes (образы
+	// хостингов) - гасим: sshd берёт первое значение, а такой файл может стоять раньше нашего.
 	if entries, err := os.ReadDir("/etc/ssh/sshd_config.d"); err == nil {
 		for _, e := range entries {
 			p := "/etc/ssh/sshd_config.d/" + e.Name()
@@ -301,10 +302,11 @@ func applySSH(ctx context.Context, plan Plan, run runFn, write writeFn, asset as
 			if err != nil || !st.Mode().IsRegular() {
 				continue
 			}
-			if b, err := os.ReadFile(p); err == nil && strings.Contains(string(b), "PasswordAuthentication yes") {
-				nb := strings.ReplaceAll(string(b), "PasswordAuthentication yes", "# PasswordAuthentication yes (отключено VPS Panel)")
-				_ = fsutil.WriteAtomic(p, []byte(nb), st.Mode().Perm())
-				log("   отключён PasswordAuthentication yes в %s", p)
+			if b, err := os.ReadFile(p); err == nil {
+				if nb, off := disableLooseSSH(string(b)); len(off) > 0 {
+					_ = fsutil.WriteAtomic(p, []byte(nb), st.Mode().Perm())
+					log("   отключено в %s: %s", p, strings.Join(off, ", "))
+				}
 			}
 		}
 	}
@@ -317,6 +319,25 @@ func applySSH(ctx context.Context, plan Plan, run runFn, write writeFn, asset as
 		return errors.New("sshd -t отверг конфиг, drop-in убран: " + err.Error())
 	}
 	return run("systemctl restart ssh")
+}
+
+// disableLooseSSH комментирует действующие строки PasswordAuthentication yes и PermitRootLogin yes;
+// закомментированные не трогает, повторный вызов ничего не меняет. off - отключённые настройки.
+func disableLooseSSH(conf string) (out string, off []string) {
+	lines := strings.Split(conf, "\n")
+	for i, line := range lines {
+		f := strings.Fields(line)
+		if len(f) < 2 || !strings.EqualFold(f[1], "yes") {
+			continue
+		}
+		for _, key := range []string{"PasswordAuthentication", "PermitRootLogin"} {
+			if strings.EqualFold(f[0], key) {
+				lines[i] = "# " + strings.TrimSpace(line) + " (отключено VPS Panel)"
+				off = append(off, key)
+			}
+		}
+	}
+	return strings.Join(lines, "\n"), off
 }
 
 func applyFail2ban(ctx context.Context, plan Plan, run runFn, write writeFn, asset assetFn, log logFn) error {
