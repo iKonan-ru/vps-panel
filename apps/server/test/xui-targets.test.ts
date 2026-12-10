@@ -16,7 +16,7 @@ describe('xuiTargets', () => {
       [ib(1), ib(2, { enable: false }), ib(3, { nodeId: 7 }), ib(4, { protocol: 'trojan' }), ib(5)],
       [5],
     );
-    expect(r).toEqual({ target: [1], reason: '' });
+    expect(r).toEqual({ target: [1], reason: '', allOff: false });
   });
 
   it('своих VLESS нет', () => {
@@ -29,6 +29,16 @@ describe('xuiTargets', () => {
     expect(r.reason).toBe(
       'некуда добавить VLESS\u00a0\u2014 исключены на странице \u00abКлиенты\u00bb: in1; выключены в 3X-UI: inbound 2',
     );
+    expect(r.allOff).toBe(false);
+  });
+
+  it('все свои выключены в 3X-UI, исключённых нет - allOff', () => {
+    const r = xuiTargets([ib(1, { enable: false }), ib(2, { enable: false, remark: '' })], []);
+    expect(r).toEqual({
+      target: [],
+      reason: 'VLESS выключены в 3X-UI: in1, inbound 2',
+      allOff: true,
+    });
   });
 });
 

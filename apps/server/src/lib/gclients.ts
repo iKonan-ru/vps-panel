@@ -569,6 +569,7 @@ export class GClients {
       api: XuiCall;
       target: number[];
       reason: string;
+      allOff: boolean;
       own: number[];
       exitOf: Map<number, string>;
     }> | null = null;
@@ -680,6 +681,13 @@ export class GClients {
             if (!x.own.length && !b.xuiInbounds) {
               this.setBinding(b, { state: 'ok', error: '', links: [] });
               say(`${label}: своих inbound VLESS нет, ссылки убраны`);
+              continue;
+            }
+            // все свои VLESS выключены в 3X-UI вручную: сервер для VLESS на паузе, не ошибка;
+            // причина - в карточке клиента, записи клиента в 3X-UI остаются до включения
+            if (x.allOff && !b.xuiInbounds) {
+              this.setBinding(b, { state: 'ok', error: x.reason, links: [] });
+              say(`${label}: ${x.reason}, ссылки убраны`);
               continue;
             }
             // остальное - ошибка, но и тогда старые ссылки (на удалённые, выключенные или

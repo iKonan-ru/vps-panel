@@ -52,8 +52,9 @@ export function BindingPill({
   const label = pillLabel(b, device);
   // VLESS без ссылок: своих inbound-ов VLESS на сервере нет, в подписке этого сервера нет
   const noVless = b.state === 'ok' && b.service === 'xui' && b.linkCount === 0;
+  // b.error при state ok - пояснение синхронизации (VLESS выключены в 3X-UI)
   const state = noVless
-    ? 'на сервере нет inbound VLESS, в подписке его нет'
+    ? `${b.error || 'на сервере нет inbound VLESS'}, в подписке его нет`
     : b.state === 'ok'
       ? 'работает'
       : b.state === 'pending'

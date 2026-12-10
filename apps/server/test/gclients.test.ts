@@ -7,6 +7,7 @@ import { AgentError } from '../src/agents/registry.js';
 import type { AgentRegistry } from '../src/agents/registry.js';
 import { type Db, createDb } from '../src/db/index.js';
 import {
+  actionLog,
   awgClients,
   cascades,
   gclientBindings,
@@ -16,7 +17,7 @@ import {
 } from '../src/db/schema.js';
 import { actionFinished } from '../src/lib/action-journal.js';
 import { clientSlug, newClientToken, newXuiSubId } from '../src/lib/gclient-names.js';
-import { awgRef } from '../src/lib/gclient-services.js';
+import { MT_RESERVE_LABEL, awgRef } from '../src/lib/gclient-services.js';
 import { GClients, PANEL_HOST_KEY, queued } from '../src/lib/gclients.js';
 import { SecretBox } from '../src/lib/secret-box.js';
 import { putSetting } from '../src/lib/settings.js';
@@ -145,6 +146,9 @@ function fakeMt() {
     if (!u) throw new Error(`Секрет '${label}' не найден`);
     if (p.op === 'secret.disable') u.enabled = false;
     if (p.op === 'secret.enable') u.enabled = true;
+    // как MTProxyL: последний секрет не удаляется
+    if (p.op === 'secret.remove' && users.size <= 1)
+      throw new Error('mtproxyl завершился с кодом 1: Нельзя удалить последний секрет');
     if (p.op === 'secret.remove') users.delete(label);
     if (p.op === 'secret.link')
       return { ok: true, output: `tg://proxy?server=1.2.3.4&port=443&secret=ee${u.secret}\n` };
@@ -536,6 +540,37 @@ describe('GClients.reconcile: VLESS-inbound-ов на сервере не ост
     expect(xb('s2')?.error).toContain('исключены');
     expect(xb('s2')?.links).toEqual([]);
   });
+
+  it('все выключены в 3X-UI - не ошибка: ссылок нет, причина в привязке; включили - ссылки вернулись', async () => {
+    const c = mk('Лиза');
+    const g = new GClients(db, box, registry, journal, async () => [], { warn: () => {} });
+    await g.reconcile();
+    const xb = () =>
+      db
+        .select()
+        .from(gclientBindings)
+        .all()
+        .find((x) => x.serverId === 's1' && x.service === 'xui');
+    const s1 = xui.s1;
+    if (!s1) throw new Error('нет s1');
+    for (const i of s1.inbounds) if (i.protocol === 'vless' && !i.nodeId) i.enable = false;
+    db.update(gclientBindings).set(queued()).run();
+    await g.reconcile();
+    expect(xb()).toMatchObject({ state: 'ok', links: [] });
+    expect(xb()?.error).toBe('VLESS выключены в 3X-UI: reality, xhttp');
+    expect(s1.clients.has(c.slug)).toBe(true);
+    const sync = db
+      .select()
+      .from(actionLog)
+      .all()
+      .filter((r) => r.kind === 'gclients.sync');
+    expect(sync.every((r) => r.exitCode === 0)).toBe(true);
+    for (const i of s1.inbounds) i.enable = true;
+    db.update(gclientBindings).set(queued()).run();
+    await g.reconcile();
+    expect(xb()).toMatchObject({ state: 'ok', error: '' });
+    expect(xb()?.links).toHaveLength(2);
+  });
 });
 
 describe('GClients.reconcile: AWG на устройство', () => {
@@ -630,8 +665,20 @@ describe('GClients.reconcile: MTProxyL', () => {
     expect(mt.s1?.users.get(c.slug)?.enabled).toBe(false);
     db.update(gclients).set({ deletedAt: new Date().toISOString() }).run();
     await g.reconcile();
-    expect(mt.s1?.users.size).toBe(0);
-    expect(mt.s2?.users.size).toBe(0);
+    // последний секрет MTProxyL не удаляет: его место занял служебный со случайным ключом
+    for (const sid of ['s1', 's2']) {
+      expect([...(mt[sid]?.users.keys() ?? [])]).toEqual([MT_RESERVE_LABEL]);
+      expect(mt[sid]?.users.get(MT_RESERVE_LABEL)?.secret).toMatch(/^[0-9a-f]{32}$/);
+    }
+    expect(db.select().from(gclientBindings).all()).toHaveLength(0);
+  });
+
+  it('служебный секрет убирается, когда на сервере появляется настоящий клиент', async () => {
+    mt.s1?.users.set(MT_RESERVE_LABEL, { secret: 'f'.repeat(32), enabled: true });
+    const c = mk('Нина');
+    const g = new GClients(db, box, registry, journal, async () => [], { warn: () => {} });
+    await g.reconcile();
+    expect([...(mt.s1?.users.keys() ?? [])]).toEqual([c.slug]);
   });
 });
 

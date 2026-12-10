@@ -191,13 +191,15 @@ export async function buildApp(opts: AppOptions) {
   await app.register(fastifyRateLimit, { global: false });
   await app.register(fastifyWebsocket, { options: { maxPayload: 4 * 1024 * 1024 } });
 
-  app.setErrorHandler((err: unknown, _req, reply) => {
+  app.setErrorHandler((err: unknown, req, reply) => {
     if (err instanceof ZodError) {
       return reply.code(400).send({ error: 'неверные данные', issues: err.issues });
     }
-    app.log.error(err);
     const e = err as { statusCode?: unknown; message?: unknown; code?: unknown };
     const status = typeof e.statusCode === 'number' ? e.statusCode : 500;
+    // превышен лимит запросов (сканеры поддоменов на ask Caddy) - не сбой панели
+    if (status === 429) app.log.warn({ url: req.url }, 'превышен лимит запросов');
+    else app.log.error(err);
     if (status === 500) return reply.code(500).send({ error: 'внутренняя ошибка' });
     const message = typeof e.message === 'string' ? e.message : 'ошибка';
     // код ошибки (no-token и т.п.) - для интерфейса: по нему, а не по тексту

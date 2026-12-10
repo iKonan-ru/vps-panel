@@ -91,26 +91,29 @@ export function awgRef(ref: string) {
 
 /**
  * Куда в 3X-UI добавлять клиента: свои VLESS-inbound-ы сервера (не других узлов группы 3X-UI),
- * включённые и не исключённые в панели. Если таких нет - reason с причиной для карточки клиента.
+ * включённые и не исключённые в панели. Если таких нет - reason с причиной для карточки клиента;
+ * allOff - все свои выключены в самой 3X-UI.
  */
 export function xuiTargets(
   inbounds: Record<string, unknown>[],
   excluded: number[],
-): { target: number[]; reason: string } {
+): { target: number[]; reason: string; allOff: boolean } {
   const own = ownVlessInbounds(inbounds);
   const isExcluded = (i: Record<string, unknown>) => excluded.includes(Number(i.id));
   const names = (list: Record<string, unknown>[]) =>
     list.map((i) => String(i.remark || `inbound ${i.id}`)).join(', ');
   const target = own.filter((i) => i.enable !== false && !isExcluded(i)).map((i) => Number(i.id));
-  if (target.length) return { target, reason: '' };
-  if (!own.length) return { target, reason: 'в 3X-UI нет своих inbound VLESS' };
+  if (target.length) return { target, reason: '', allOff: false };
+  if (!own.length) return { target, reason: 'в 3X-UI нет своих inbound VLESS', allOff: false };
   const off = own.filter((i) => i.enable === false && !isExcluded(i));
   const ex = own.filter(isExcluded);
+  // все выключены в самой 3X-UI (ни одного исключённого) - решение администратора, не сбой
+  if (!ex.length) return { target, reason: `VLESS выключены в 3X-UI: ${names(off)}`, allOff: true };
   const parts = [
     ...(ex.length ? [`исключены на странице \u00abКлиенты\u00bb: ${names(ex)}`] : []),
     ...(off.length ? [`выключены в 3X-UI: ${names(off)}`] : []),
   ];
-  return { target, reason: `некуда добавить VLESS\u00a0\u2014 ${parts.join('; ')}` };
+  return { target, reason: `некуда добавить VLESS\u00a0\u2014 ${parts.join('; ')}`, allOff: false };
 }
 
 /**
@@ -239,6 +242,9 @@ export async function mtEnsure(
     await exec('secret.add', { label: b.ref, secret: hex });
     secret = deps.box.seal(hex);
     if (!c.enabled) await exec('secret.disable', { label: b.ref });
+    // служебный секрет держал место последнего; теперь есть настоящий клиент - не нужен
+    if (st.secrets?.some((u) => u.label === MT_RESERVE_LABEL))
+      await exec('secret.remove', { label: MT_RESERVE_LABEL }).catch(() => undefined);
   } else if (user.enabled !== c.enabled)
     await exec(c.enabled ? 'secret.enable' : 'secret.disable', { label: b.ref });
   const links = parseMtLinks((await exec('secret.link', { label: b.ref })).output ?? '');
@@ -320,17 +326,39 @@ export async function wdttRemove(deps: ServiceDeps, serverId: string, b: Binding
   }
 }
 
+/**
+ * Служебный секрет MTProxyL: MTProxyL не даёт удалить или выключить последний секрет, поэтому
+ * перед удалением последнего клиента панель ставит этот - со случайным ключом, который никому
+ * не выдаётся. Синхронизация его не замечает (ищет пользователей по меткам своих привязок), а
+ * первый настоящий клиент на сервере его убирает.
+ */
+export const MT_RESERVE_LABEL = 'vps-panel-reserve';
+
 export async function mtRemove(deps: ServiceDeps, serverId: string, label: string) {
-  try {
-    await deps.registry.request(
+  const remove = () =>
+    deps.registry.request(
       serverId,
       'mtproxyl.exec',
       { op: 'secret.remove', args: { label } },
       { timeoutMs: 120_000 },
     );
+  try {
+    await remove();
   } catch (e) {
+    const msg = (e as Error).message;
     // уже нет - тоже успех
-    if (!/не найден|not found/i.test((e as Error).message)) throw e;
+    if (/не найден|not found/i.test(msg)) return;
+    if (!/последний секрет/i.test(msg)) throw e;
+    await deps.registry.request(
+      serverId,
+      'mtproxyl.exec',
+      {
+        op: 'secret.add',
+        args: { label: MT_RESERVE_LABEL, secret: randomBytes(16).toString('hex') },
+      },
+      { timeoutMs: 120_000 },
+    );
+    await remove();
   }
 }
 
