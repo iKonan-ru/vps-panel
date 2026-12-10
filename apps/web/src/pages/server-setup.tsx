@@ -602,41 +602,43 @@ export function ServerSetupPage() {
               полосы телефона уже в паддинге блока прокрутки */}
           <div className="sticky bottom-0 z-10">
             <Card className="glass flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 shadow-lg">
-              <div className="flex min-w-0 grow basis-60 flex-col gap-0.5 text-[13px]">
-                {failedSteps.length > 0 && (
-                  <div className="text-bad">
-                    Не пройдены проверки: <StepLinks steps={failedSteps} onOpen={openStep} />
-                  </div>
-                )}
-                {missingPasswords && (
-                  <div className="text-bad">
-                    Не заполнены пароли: <StepLinks steps={noPasswords} onOpen={openStep} />
-                  </div>
-                )}
-                {failedStep && (
-                  <div className="text-muted">
-                    Прошлая настройка остановилась на шаге &laquo;{failedStep.title}&raquo;{' '}
-                    <button
-                      type="button"
-                      className="text-accent underline-offset-2 hover:underline"
-                      onClick={() => setEditing(false)}
-                    >
-                      ход настройки
-                    </button>
-                  </div>
-                )}
-                {failedSteps.length === 0 && !missingPasswords && (
-                  <div className="text-muted">
-                    {steps
-                      ? enabled.length === 0
+              {/* сказать нечего (шаги ещё не получены) - блока нет: пустая строка давала отступ
+                  над кнопкой */}
+              {(failedSteps.length > 0 || missingPasswords || failedStep || steps) && (
+                <div className="flex min-w-0 grow basis-60 flex-col gap-0.5 text-[13px]">
+                  {failedSteps.length > 0 && (
+                    <div className="text-bad">
+                      Не пройдены проверки: <StepLinks steps={failedSteps} onOpen={openStep} />
+                    </div>
+                  )}
+                  {missingPasswords && (
+                    <div className="text-bad">
+                      Не заполнены пароли: <StepLinks steps={noPasswords} onOpen={openStep} />
+                    </div>
+                  )}
+                  {failedStep && (
+                    <div className="text-muted">
+                      Прошлая настройка остановилась на шаге &laquo;{failedStep.title}&raquo;{' '}
+                      <button
+                        type="button"
+                        className="text-accent underline-offset-2 hover:underline"
+                        onClick={() => setEditing(false)}
+                      >
+                        ход настройки
+                      </button>
+                    </div>
+                  )}
+                  {failedSteps.length === 0 && !missingPasswords && steps && (
+                    <div className="text-muted">
+                      {enabled.length === 0
                         ? 'Ничего не выбрано'
-                        : `${services} ${plural(services, 'сервис', 'сервиса', 'сервисов')}, всего ${enabled.length} ${plural(enabled.length, 'шаг', 'шага', 'шагов')}`
-                      : '\u00a0'}
-                  </div>
-                )}
-              </div>
+                        : `${services} ${plural(services, 'сервис', 'сервиса', 'сервисов')}, всего ${enabled.length} ${plural(enabled.length, 'шаг', 'шага', 'шагов')}`}
+                    </div>
+                  )}
+                </div>
+              )}
               {/* на телефоне кнопки - во всю ширину под текстом */}
-              <div className="flex gap-2 max-sm:w-full">
+              <div className="ml-auto flex gap-2 max-sm:w-full">
                 <Button
                   className="max-sm:flex-1"
                   variant={progress && failedStep ? 'default' : 'primary'}
