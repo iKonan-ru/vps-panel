@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn';
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /** Полоса вкладок; подчёркивание плавно переезжает к выбранной (первый раз - без анимации). */
 export function Tabs<T extends string>({
@@ -15,6 +15,31 @@ export function Tabs<T extends string>({
 }) {
   const list = useRef<HTMLDivElement>(null);
   const [line, setLine] = useState<{ left: number; width: number; animate: boolean } | null>(null);
+  // вкладки не помещаются: затухающий край с той стороны, где есть ещё (иначе "Жу", "Кл" -
+  // обрезанная вкладка без признака прокрутки)
+  const [edges, setEdges] = useState({ left: false, right: false });
+  const measure = useCallback(() => {
+    const el = list.current;
+    if (!el) return;
+    const left = el.scrollLeft > 1;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setEdges((e) => (e.left === left && e.right === right ? e : { left, right }));
+  }, []);
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
+  // выбранная вкладка - в видимой части (открыли по адресу вкладку из конца списка)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: выбранная вкладка ищется в DOM - при смене value
+  useEffect(() => {
+    list.current
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [value]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: выбранная вкладка ищется в DOM - пересчёт при смене value и списка
   useLayoutEffect(() => {
     const el = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
@@ -38,6 +63,14 @@ export function Tabs<T extends string>({
     <div
       ref={list}
       role="tablist"
+      onScroll={measure}
+      style={
+        edges.left || edges.right
+          ? {
+              maskImage: `linear-gradient(to right, ${edges.left ? 'transparent, #000 32px' : '#000'}, ${edges.right ? '#000 calc(100% - 32px), transparent' : '#000'})`,
+            }
+          : undefined
+      }
       className={cn(
         'relative -mt-1 flex min-w-0 gap-4 overflow-x-auto border-b border-border [scrollbar-width:none] sm:gap-6 [&::-webkit-scrollbar]:hidden',
         className,

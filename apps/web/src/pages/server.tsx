@@ -98,6 +98,8 @@ const tabs: { id: Tab; title: string; service?: string }[] = [
   { id: 'log', title: 'Журнал' },
 ];
 
+const NO_AGENT_TABS = new Set<Tab>(['overview', 'backups', 'log']);
+
 /** Карточка сервера: шапка с действиями и вкладки. */
 export function ServerPage() {
   const params = useParams({ strict: false }) as { id: string; tab?: string };
@@ -110,12 +112,15 @@ export function ServerPage() {
   const s = serverData ?? fullCleanup;
   // вкладка - в адресе; неизвестная или без сервиса на сервере - обзор. OpenFlux открывается и
   // без него ("Новый канал" из обзора ставит его), но в ряду вкладок его тогда нет
+  // без агента (ещё не подключался) - только обзор, копии (загрузить файл копии) и журнал:
+  // остальные вкладки берут данные у агента и были бы пустыми
   const available = s
     ? tabs.filter(
         (t) =>
-          !t.service ||
-          s.services.some((x) => x.kind === t.service) ||
-          (t.id === 'openflux' && params.tab === 'openflux'),
+          (s.status !== 'no-agent' || NO_AGENT_TABS.has(t.id)) &&
+          (!t.service ||
+            s.services.some((x) => x.kind === t.service) ||
+            (t.id === 'openflux' && params.tab === 'openflux')),
       )
     : tabs;
   const tab: Tab = available.some((t) => t.id === params.tab) ? (params.tab as Tab) : 'overview';
@@ -166,22 +171,25 @@ export function ServerPage() {
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <PageTitle hero>{s.name}</PageTitle>
-            <ServerStatusChip s={s} />
-            <ClientsChip s={s} />
-            {s.panelHost && (
-              <Chip tone="accent" title="Сервер панели">
-                панель
-              </Chip>
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label="Настройки сервера"
-              title="Настройки сервера"
-              onClick={() => setRename(true)}
-            >
-              <Pencil className="size-3.5" />
-            </Button>
+            {/* плашки и карандаш переносятся вместе: один карандаш на своей строке терялся */}
+            <div className="flex items-center gap-3">
+              <ServerStatusChip s={s} />
+              <ClientsChip s={s} />
+              {s.panelHost && (
+                <Chip tone="accent" title="Сервер панели">
+                  панель
+                </Chip>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label="Настройки сервера"
+                title="Настройки сервера"
+                onClick={() => setRename(true)}
+              >
+                <Pencil className="size-3.5" />
+              </Button>
+            </div>
           </div>
           <ServerTags tags={s.tags} onPick={(tag) => void navigate({ to: '/', search: { tag } })} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-7 text-muted [&>*]:inline-flex [&>*]:h-7 [&>*]:items-center">

@@ -103,6 +103,7 @@ export function PanelVersionSettings() {
             disabled={busy}
             onClick={() => run(() => api('/api/panel/update/check', { method: 'POST' }))}
             label="Проверить"
+            short="Проверить"
           >
             <RefreshCw
               className={op.busy && !st.requested ? 'size-3.5 animate-spin' : 'size-3.5'}

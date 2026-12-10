@@ -245,8 +245,10 @@ export function Maintenance({
             <TBody>
               {rows.map((r) => (
                 <tr key={r.key}>
-                  <td className="w-[110px]">{r.chip}</td>
+                  {/* на телефоне плашка - над текстом: три колонки оставляли тексту ~130px */}
+                  <td className="w-[110px] max-md:hidden">{r.chip}</td>
                   <td>
+                    <div className="mb-1 md:hidden">{r.chip}</div>
                     {r.text}
                     {r.hint && <div className="mt-0.5 text-xs text-muted">{r.hint}</div>}
                   </td>

@@ -6,6 +6,7 @@ import { ServiceChips } from '@/components/service-chips';
 import { Bar } from '@/components/ui/bar';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
+import { cn } from '@/lib/cn';
 import { countryLabel } from '@/lib/countries';
 import { dateShort, daysUntil, money, paymentSoon, uptime } from '@/lib/format';
 import { ms, serverRtt, useReachAll } from '@/lib/reach';
@@ -46,15 +47,30 @@ function PayCell({ s }: { s: ServerSummary }) {
 
 function Resources({ s }: { s: ServerSummary }) {
   const m = s.metrics;
-  if (!m || s.status !== 'online') return <span className="text-muted">-</span>;
+  if (!m || s.status !== 'online') return null;
   return (
-    <div className="grid grid-cols-[32px_1fr] items-center gap-x-1.5 gap-y-0.5 whitespace-nowrap text-[11px] text-muted">
+    <div className="mt-2 grid w-fit grid-cols-[32px_auto] items-center gap-x-1.5 gap-y-0.5 whitespace-nowrap text-[11px] text-muted">
       <span>CPU</span>
       <Bar pct={m.cpuPercent} />
       <span>RAM</span>
       <Bar pct={(m.memUsedMb / Math.max(1, m.memTotalMb)) * 100} />
       <span>Диск</span>
       <Bar pct={(m.diskUsedGb / Math.max(1, m.diskTotalGb)) * 100} />
+    </div>
+  );
+}
+
+/** Страна и хостинг одной строкой; длинное название обрезается, целиком - в подсказке. */
+function HostingLine({ s, className }: { s: ServerSummary; className?: string }) {
+  const h = s.hosting;
+  if (!h.country && !h.provider) return null;
+  return (
+    <div
+      className={cn('max-w-[260px] truncate text-xs text-muted', className)}
+      title={[h.country ? countryLabel(h.country) : '', h.provider].filter(Boolean).join(' ')}
+    >
+      {h.country && <span className="text-text">{countryLabel(h.country)} </span>}
+      {h.provider}
     </div>
   );
 }
@@ -81,22 +97,23 @@ export function ServerRow({ s, i = 0, tag, onTag }: { s: ServerSummary; i?: numb
       className="stagger animate-rise cursor-pointer transition-colors duration-150 hover:bg-surface-2 [&>td]:border-b [&>td]:border-border [&>td]:px-3 [&>td]:py-2.5 [&>td]:align-middle"
     >
       <td>
-        <Link
-          to="/servers/$id"
-          params={{ id: s.id }}
-          className="font-semibold text-text hover:text-accent"
-        >
-          {s.name}
-        </Link>
-        <div className="mt-0.5 flex items-center gap-2 font-mono text-xs text-muted">
-          {s.host}
-          {s.panelHost && <PanelHostChip />}
+        {/* у ячейки таблицы max-width не действует - ширину держит обёртка */}
+        <div className="w-[200px] min-w-0">
+          <Link
+            to="/servers/$id"
+            params={{ id: s.id }}
+            className="font-semibold text-text hover:text-accent"
+          >
+            {s.name}
+          </Link>
+          {/* IPv6 длинный: переносится, а не раздвигает колонку */}
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-xs break-all text-muted">
+            {s.host}
+            {s.panelHost && <PanelHostChip />}
+          </div>
+          <HostingLine s={s} className="mt-0.5 max-w-full" />
+          <ServerTags tags={s.tags} onPick={onTag} active={tag} className="mt-1.5" />
         </div>
-        <ServerTags tags={s.tags} onPick={onTag} active={tag} className="mt-1.5" />
-      </td>
-      <td className="whitespace-nowrap">
-        {s.hosting.country && <span>{countryLabel(s.hosting.country)} </span>}
-        <span className="text-muted">{s.hosting.provider}</span>
       </td>
       <td>
         <PayCell s={s} />
@@ -113,22 +130,23 @@ export function ServerRow({ s, i = 0, tag, onTag }: { s: ServerSummary; i?: numb
           </div>
         )}
         {s.metrics && s.status === 'online' && (
-          <div className="mt-0.5 text-xs text-muted">аптайм {uptime(s.metrics.uptimeSec)}</div>
+          <div className="mt-0.5 whitespace-nowrap text-xs text-muted">
+            аптайм {uptime(s.metrics.uptimeSec)}
+          </div>
         )}
         <div className="mt-0.5 text-xs text-muted empty:hidden">
           <RuRtt s={s} />
         </div>
-      </td>
-      <td>
         <Resources s={s} />
       </td>
-      <td className="min-w-[190px]">
+      {/* сервисы и то, что требует внимания, - одной колонкой: таблица помещается от 1024 */}
+      <td className="w-full min-w-[180px]">
         <div className="flex flex-wrap items-center gap-1.5">
           <ServiceChips services={s.services} links={s.panelLinks} />
         </div>
-      </td>
-      <td className="min-w-[230px]">
-        <AttentionChips s={s} />
+        <div className="mt-2 empty:hidden">
+          <AttentionChips s={s} />
+        </div>
       </td>
     </tr>
   );
@@ -159,17 +177,28 @@ export function ServerCard({ s, i = 0, tag, onTag }: { s: ServerSummary; i?: num
       }}
     >
       <Card className="flex flex-col gap-2 p-3.5 transition-[border-color,scale] duration-150 hover:border-accent active:scale-[0.99]">
-        <div className="flex items-center gap-2">
-          <Link to="/servers/$id" params={{ id: s.id }} className="font-semibold text-text">
-            {s.name}
-          </Link>
-          {s.panelHost && <PanelHostChip />}
-          <span className="text-xs text-muted">
-            {countryLabel(s.hosting.country)} {s.hosting.provider}
-          </span>
-          <div className="grow" />
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 grow">
+            <div className="flex items-center gap-2">
+              <Link
+                to="/servers/$id"
+                params={{ id: s.id }}
+                className="min-w-0 truncate font-semibold text-text"
+              >
+                {s.name}
+              </Link>
+              {s.panelHost && <PanelHostChip />}
+            </div>
+            {/* хостинг - своей строкой: рядом с именем длинный сжимался в узкую колонку */}
+            <HostingLine s={s} className="max-w-full" />
+          </div>
           <ClientsChip s={s} />
-          <ServerStatusChip s={s} dotOnly />
+          {/* без агента точка серая, как у "не в сети": словом, как на широком экране */}
+          {s.status === 'no-agent' ? (
+            <ServerStatusChip s={s} />
+          ) : (
+            <ServerStatusChip s={s} dotOnly />
+          )}
         </div>
         {s.metrics && s.status === 'online' && (
           <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs text-muted">

@@ -148,7 +148,7 @@ export function XrayRouteDialog({ open, onClose }: { open: boolean; onClose: () 
         <div className="grow" />
         {st.configured && (
           <>
-            <Button size="sm" disabled={locked} onClick={check} label="Проверить">
+            <Button size="sm" disabled={locked} onClick={check} label="Проверить" short="Проверить">
               <Activity className="size-3.5" />
             </Button>
             <Button size="sm" variant="ghost" disabled={locked} onClick={disable} label="Отключить">

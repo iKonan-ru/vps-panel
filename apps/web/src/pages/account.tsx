@@ -59,6 +59,31 @@ function Row({
  * Аккаунт администратора и безопасность входа. Восстановления пароля нет: сброс - vps-panel admin
  * в консоли сервера.
  */
+
+/** Браузер и система из User-Agent ("Chrome, Windows"); целиком - в подсказке. */
+function uaLabel(ua: string): string {
+  const browser = (
+    [
+      [/YaBrowser\//, 'Яндекс Браузер'],
+      [/Edg\//, 'Edge'],
+      [/OPR\//, 'Opera'],
+      [/Firefox\//, 'Firefox'],
+      [/Chrome\//, 'Chrome'],
+      [/Safari\//, 'Safari'],
+    ] as const
+  ).find(([re]) => re.test(ua))?.[1];
+  const os = (
+    [
+      [/iPhone|iPad/, 'iOS'],
+      [/Android/, 'Android'],
+      [/Windows/, 'Windows'],
+      [/Mac OS X|Macintosh/, 'macOS'],
+      [/Linux/, 'Linux'],
+    ] as const
+  ).find(([re]) => re.test(ua))?.[1];
+  return [browser, os].filter(Boolean).join(', ') || ua || '-';
+}
+
 export function AccountPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -249,7 +274,7 @@ export function AccountPage() {
               }}
             >
               <LogOut className="size-3.5 md:size-3" />
-              <span className="hidden md:inline">Выйти везде</span>
+              Выйти везде
             </Button>
           }
         >
@@ -267,9 +292,10 @@ export function AccountPage() {
           <THead>
             <tr>
               <th>Открыта</th>
-              <th>IP</th>
-              <th>Браузер</th>
-              <th>Истекает</th>
+              {/* на телефоне адрес и браузер - второй строкой под датой, без прокрутки вбок */}
+              <th className="max-md:hidden">IP</th>
+              <th className="max-md:hidden">Браузер</th>
+              <th className="max-md:hidden">Истекает</th>
               <th />
             </tr>
           </THead>
@@ -283,12 +309,18 @@ export function AccountPage() {
                       эта
                     </Chip>
                   )}
+                  <div className="mt-0.5 text-xs whitespace-normal md:hidden" title={s.userAgent}>
+                    <span className="font-mono text-text">{s.ip}</span> &middot;{' '}
+                    {uaLabel(s.userAgent)}
+                  </div>
                 </td>
-                <td className="font-mono">{s.ip}</td>
-                <td className="max-w-[420px] truncate text-muted" title={s.userAgent}>
-                  {s.userAgent}
+                <td className="font-mono max-md:hidden">{s.ip}</td>
+                <td className="text-muted max-md:hidden" title={s.userAgent}>
+                  {uaLabel(s.userAgent)}
                 </td>
-                <td className="whitespace-nowrap text-muted">{dateShort(s.expiresAt)}</td>
+                <td className="whitespace-nowrap text-muted max-md:hidden">
+                  {dateShort(s.expiresAt)}
+                </td>
                 <td className="text-right">
                   <Button
                     size="icon-sm"
@@ -344,7 +376,7 @@ export function AccountPage() {
               <tr>
                 <th>Когда</th>
                 <th>IP</th>
-                <th>Логин</th>
+                <th className="max-md:hidden">Логин</th>
                 <th>Итог</th>
               </tr>
             </THead>
@@ -352,8 +384,11 @@ export function AccountPage() {
               {recent.items.map((r, i) => (
                 <tr key={`${r.at}-${i}`}>
                   <td className="whitespace-nowrap text-muted">{ago(r.at)}</td>
-                  <td className="font-mono">{r.ip}</td>
-                  <td>{r.login}</td>
+                  <td className="font-mono">
+                    {r.ip}
+                    <div className="font-sans text-xs text-muted md:hidden">{r.login}</div>
+                  </td>
+                  <td className="max-md:hidden">{r.login}</td>
                   <td>{r.ok ? <Chip tone="ok">вход</Chip> : <Chip tone="bad">отказ</Chip>}</td>
                 </tr>
               ))}

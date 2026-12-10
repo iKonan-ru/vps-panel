@@ -95,7 +95,7 @@ export function ClientsPage() {
               key: 'servers',
               label: 'Серверы клиентов',
               icon: <Server className="size-3.5" />,
-              mobile: <Server className="size-4" />,
+              // значок сервера без подписи на телефоне непонятен - там в меню
               title: 'На каких серверах и в каких inbound 3X-UI заводятся клиенты',
               onClick: () => setServersOpen(true),
             },

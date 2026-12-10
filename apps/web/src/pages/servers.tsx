@@ -99,17 +99,15 @@ export function ServersPage() {
           {servers.length === 0 && (
             <Card className="p-8 text-center text-muted">Ничего не найдено</Card>
           )}
-          <Card className={servers.length ? 'hidden overflow-x-auto md:block' : 'hidden'}>
+          {/* таблица - от 1024 (четыре колонки помещаются без прокрутки), уже - карточки */}
+          <Card className={servers.length ? 'hidden overflow-x-auto lg:block' : 'hidden'}>
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr className="text-left text-xs text-muted [&>th]:whitespace-nowrap [&>th]:border-b [&>th]:border-border [&>th]:px-3 [&>th]:py-2.5 [&>th]:font-medium">
                   <th>Сервер</th>
-                  <th>Хостинг</th>
                   <th>Оплата</th>
                   <th>Состояние</th>
-                  <th>Ресурсы</th>
-                  <th>Сервисы</th>
-                  <th>Требует внимания</th>
+                  <th>Сервисы и замечания</th>
                 </tr>
               </thead>
               <tbody>
@@ -119,7 +117,7 @@ export function ServersPage() {
               </tbody>
             </table>
           </Card>
-          <div className="flex flex-col gap-2.5 md:hidden">
+          <div className="flex flex-col gap-2.5 lg:hidden">
             {servers.map((s, i) => (
               <ServerCard key={s.id} s={s} i={i} tag={tag} onTag={pickTag} />
             ))}

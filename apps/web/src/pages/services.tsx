@@ -49,21 +49,23 @@ function Cell({
     return (
       // сервер не в сети - неактивная кнопка без ссылки вокруг
       online ? (
+        // ссылкой, не кнопкой: пустых ячеек десятки, ряд одинаковых кнопок забивал таблицу
         <ButtonLink
           to="/commands/$id"
           params={{ id: install }}
           search={{ server: serverId, run: undefined, tab: undefined }}
           size="sm"
-          title={installHint ? `Установить: ${installHint}` : undefined}
+          variant="ghost"
+          className="text-muted hover:text-accent"
+          title={installHint ? `Установить: ${installHint}` : 'Установить'}
         >
           <Download className="size-3.5" />
-          Установить
+          установить
         </ButtonLink>
       ) : (
-        <Button size="sm" disabled title="Сервер не в сети">
-          <Download className="size-3.5" />
-          Установить
-        </Button>
+        <span className="text-xs text-muted" title="Сервер не в сети">
+          нет
+        </span>
       )
     );
   if (cell.state === 'na')
@@ -205,39 +207,86 @@ export function ServicesPage() {
                     <span className="text-xs font-normal text-muted">не в сети</span>
                   )}
                 </div>
-                {data.standard.map((s) => {
-                  const tab = tabFor(s, r.cells[s.key]);
-                  return (
-                    <div key={s.key} className="flex items-center gap-3">
-                      {tab ? (
-                        <Link
-                          to="/servers/$id/$tab"
-                          params={{ id: r.serverId, tab }}
-                          className="w-20 shrink-0 text-[13px] text-accent"
-                        >
-                          {s.title}
-                        </Link>
-                      ) : (
-                        <div className="w-20 shrink-0 text-[13px]">{s.title}</div>
-                      )}
-                      <div className="min-w-0 grow">
-                        <Cell
-                          cell={r.cells[s.key]}
-                          serverId={r.serverId}
-                          online={r.status === 'online'}
-                          install={s.install}
-                          installHint={s.installHint}
-                          tab={tab}
-                        />
+                {/* стоящие - строками, не стоящие - одной строкой ссылок на установку: семь строк
+                    на сервер, большинство с "Установить", растягивали список на экраны */}
+                {data.standard
+                  .filter((s) => !(r.cells[s.key]?.state === 'missing' && s.install))
+                  .map((s) => {
+                    const tab = tabFor(s, r.cells[s.key]);
+                    return (
+                      <div key={s.key} className="flex items-center gap-3">
+                        {tab ? (
+                          <Link
+                            to="/servers/$id/$tab"
+                            params={{ id: r.serverId, tab }}
+                            className="w-20 shrink-0 text-[13px] text-accent"
+                          >
+                            {s.title}
+                          </Link>
+                        ) : (
+                          <div className="w-20 shrink-0 text-[13px]">{s.title}</div>
+                        )}
+                        <div className="min-w-0 grow">
+                          <Cell
+                            cell={r.cells[s.key]}
+                            serverId={r.serverId}
+                            online={r.status === 'online'}
+                            install={s.install}
+                            installHint={s.installHint}
+                            tab={tab}
+                          />
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                <MissingLine
+                  serverId={r.serverId}
+                  online={r.status === 'online'}
+                  items={data.standard.filter(
+                    (s) => r.cells[s.key]?.state === 'missing' && s.install,
+                  )}
+                />
               </Card>
             ))}
           </div>
         </>
       )}
     </>
+  );
+}
+
+/** Не стоящие на сервере сервисы одной строкой: название - ссылка на установку. */
+function MissingLine({
+  serverId,
+  online,
+  items,
+}: {
+  serverId: string;
+  online: boolean;
+  items: { key: string; title: string; install?: string | undefined }[];
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] text-muted">
+      <span>Не установлены:</span>
+      {items.map((s, i) => (
+        <span key={s.key}>
+          {online && s.install ? (
+            <Link
+              to="/commands/$id"
+              params={{ id: s.install }}
+              search={{ server: serverId, run: undefined, tab: undefined }}
+              className="text-accent hover:underline"
+              title={`Установить ${s.title}`}
+            >
+              {s.title}
+            </Link>
+          ) : (
+            s.title
+          )}
+          {i < items.length - 1 && ','}
+        </span>
+      ))}
+    </div>
   );
 }

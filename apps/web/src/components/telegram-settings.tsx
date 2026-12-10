@@ -156,6 +156,7 @@ export function TelegramSettings() {
             onClick={test}
             title="Отправить тестовое сообщение"
             label="Проверить"
+            short="Проверить"
           >
             <Send className="size-3.5" />
           </Button>
@@ -226,7 +227,13 @@ export function TelegramSettings() {
               <div className="text-[13px]">События</div>
               <div className="text-xs text-muted">{notifySummary(st)}</div>
             </div>
-            <Button type="button" size="sm" onClick={() => setChoose(true)} label="Настроить">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setChoose(true)}
+              label="Настроить"
+              short="Настроить"
+            >
               <SlidersHorizontal className="size-3.5" />
             </Button>
           </div>
@@ -238,7 +245,13 @@ export function TelegramSettings() {
               </div>
               <div className="text-xs text-muted">нужен, если сервер панели в России</div>
             </div>
-            <Button type="button" size="sm" onClick={() => setRouteOpen(true)} label="Настроить">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setRouteOpen(true)}
+              label="Настроить"
+              short="Настроить"
+            >
               <Route className="size-3.5" />
             </Button>
           </div>

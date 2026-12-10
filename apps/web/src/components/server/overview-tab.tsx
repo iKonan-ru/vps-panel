@@ -90,8 +90,9 @@ export function OverviewTab({ s, onTab }: { s: ServerDetail; onTab?: (tab: strin
               aria-label="Очистить диск"
               onClick={() => setCleanup(true)}
             >
-              <Trash2 className="size-3.5 md:size-3" />
-              <span className="hidden md:inline">очистить</span>
+              <Trash2 className="size-3.5 xl:size-3" />
+              {/* подпись - только где карточка широкая: иначе "Диск" сжимался до "Д..." */}
+              <span className="hidden xl:inline">очистить</span>
             </Button>
           }
         />

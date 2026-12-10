@@ -133,6 +133,7 @@ export function CommandsPage() {
                       disabled={noServers}
                       variant={c.group === 'install' ? 'primary' : 'danger'}
                       label={c.group === 'install' ? 'Установить' : 'Удалить с сервера'}
+                      short={c.group === 'install' ? 'Установить' : 'Удалить'}
                     >
                       {c.group === 'install' ? (
                         <Download className="size-3.5" />
@@ -174,6 +175,7 @@ export function CommandsPage() {
                       disabled={noServers}
                       variant="primary"
                       label="Запустить"
+                      short="Запустить"
                     >
                       <Play className="size-3.5" />
                     </RunButton>
@@ -319,6 +321,7 @@ function RunButton({
   disabled,
   variant,
   label,
+  short,
   children,
 }: {
   id: string;
@@ -326,11 +329,13 @@ function RunButton({
   disabled: boolean;
   variant: 'primary' | 'danger';
   label: string;
+  /** Подпись на телефоне: без неё кнопка сжимается до значка. */
+  short: string;
   children: ReactNode;
 }) {
   if (disabled)
     return (
-      <Button size="sm" variant={variant} label={label} disabled>
+      <Button size="sm" variant={variant} label={label} short={short} disabled>
         {children}
       </Button>
     );
@@ -342,6 +347,7 @@ function RunButton({
       size="sm"
       variant={variant}
       label={label}
+      short={short}
     >
       {children}
     </ButtonLink>

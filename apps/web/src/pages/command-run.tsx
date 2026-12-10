@@ -279,6 +279,7 @@ export function CommandRunPage() {
                     disabled={!serverId || op.busy || errors.length > 0}
                     onClick={runPreflight}
                     label="Проверить"
+                    short="Проверить"
                   >
                     <ClipboardCheck className={checking ? 'size-3.5 animate-pulse' : 'size-3.5'} />
                   </Button>

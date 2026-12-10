@@ -20,7 +20,7 @@ import type {
   ConnsView,
   ServerDetail,
 } from '@vps/protocol';
-import { ArrowDown, ArrowUp, Ban, ExternalLink, ShieldOff } from 'lucide-react';
+import { ArrowDown, ArrowUp, Ban, ChevronDown, ExternalLink, ShieldOff } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 const KINDS: Record<ConnKind, { title: string; tone: 'accent' | 'update' | 'muted' | 'warn' }> = {
@@ -217,9 +217,10 @@ function AddrRow({
       </div>
       {a.kind === 'unknown' && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
+          {/* не danger: блокировка снимается правилом firewall, а красная кнопка у каждого
+              неопознанного адреса заливала список красным */}
           <Button
             size="sm"
-            variant="danger"
             disabled={busy}
             title="Запретить все порты с этого адреса и сбросить его соединения"
             onClick={() => onBlock(a.ip)}
@@ -287,6 +288,10 @@ type PortSort = 'port' | 'conns' | 'ips';
  * Подключения сервера сейчас: адреса с подписью (клиент, вход каскада, сервер, не опознан), пиры
  * AWG и порты сервисов. Данные - с агента, обновляются раз в 5 секунд; списки сортируются вручную.
  */
+
+/** Сколько адресов показывать до "Показать все". */
+const ADDR_LIMIT = 15;
+
 export function ConnsTab({ s }: { s: ServerDetail }) {
   const online = s.status === 'online';
   const qc = useQueryClient();
@@ -295,6 +300,8 @@ export function ConnsTab({ s }: { s: ServerDetail }) {
   const [filter, setFilter] = useState<ConnKind | 'all'>('all');
   const [blocked, setBlocked] = useState<Record<string, string>>({});
   const addrSort = useSort<AddrSort>('conns', true);
+  // 40 адресов - несколько экранов: сначала самые нагруженные, остальные - по кнопке
+  const [allAddrs, setAllAddrs] = useState(false);
   const awgSort = useSort<AwgSort>('name', false);
   const portSort = useSort<PortSort>('port', false);
   const { data, error, isLoading } = useQuery({
@@ -441,9 +448,17 @@ export function ConnsTab({ s }: { s: ServerDetail }) {
         {addrs.length === 0 && (
           <div className="px-4 py-3 text-[13px] text-muted">Подключений нет</div>
         )}
-        {addrs.map((a) => (
+        {(allAddrs ? addrs : addrs.slice(0, ADDR_LIMIT)).map((a) => (
           <AddrRow key={a.ip} a={a} note={blocked[a.ip]} busy={op.busy} onBlock={block} />
         ))}
+        {!allAddrs && addrs.length > ADDR_LIMIT && (
+          <div className="border-t border-border px-4 py-2.5">
+            <Button size="sm" variant="ghost" onClick={() => setAllAddrs(true)}>
+              <ChevronDown className="size-3.5" />
+              Показать все ({addrs.length})
+            </Button>
+          </div>
+        )}
         {data.truncated && (
           <div className="px-4 py-2.5 text-xs text-muted">
             Показаны самые нагруженные адреса, остальные не поместились

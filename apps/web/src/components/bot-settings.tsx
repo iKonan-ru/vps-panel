@@ -120,21 +120,30 @@ export function BotSettingsRow({ tokenSet }: { tokenSet: boolean }) {
               {who ?? 'сводка, серверы и журнал в чате с ботом'}
             </div>
           </div>
-          {bot.admin ? (
-            <Button size="sm" variant="ghost" disabled={busy} onClick={unbind} label="Отвязать">
-              <Unlink className="size-3.5" />
-            </Button>
-          ) : (
-            <Button size="sm" disabled={busy || !tokenSet} onClick={bind} label="Привязать аккаунт">
-              <Link2 className="size-3.5" />
-            </Button>
-          )}
-          <Switch
-            label="Управление через бота"
-            checked={bot.on}
-            disabled={busy || isFetching || !tokenSet}
-            onChange={toggle}
-          />
+          {/* кнопка и переключатель - одной группой справа, как в соседних строках, и при переносе */}
+          <div className="ml-auto flex items-center gap-3">
+            {bot.admin ? (
+              <Button size="sm" variant="ghost" disabled={busy} onClick={unbind} label="Отвязать">
+                <Unlink className="size-3.5" />
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                disabled={busy || !tokenSet}
+                onClick={bind}
+                label="Привязать аккаунт"
+                short="Привязать"
+              >
+                <Link2 className="size-3.5" />
+              </Button>
+            )}
+            <Switch
+              label="Управление через бота"
+              checked={bot.on}
+              disabled={busy || isFetching || !tokenSet}
+              onChange={toggle}
+            />
+          </div>
         </div>
         {bot.admin && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

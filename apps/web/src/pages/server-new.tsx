@@ -167,6 +167,7 @@ export function ServerNewPage() {
             disabled={!host.trim() || probing}
             onClick={runProbe}
             label="Проверить доступность"
+            short="Проверить"
           >
             <Radar className={probing ? 'size-3.5 animate-spin' : 'size-3.5'} />
           </Button>

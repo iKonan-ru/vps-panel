@@ -41,7 +41,6 @@ export function ClientHostCard({ serverId }: { serverId: string }) {
       info={
         'С именем смена IP\u00a0\u2014 правка одной записи в DNS, конфиги клиентов не меняются. С IP после смены адреса выданные AWG, WDTT и OpenFlux перестанут работать.'
       }
-      extra={<Chip tone={named ? 'ok' : 'muted'}>{named ? 'имя' : 'IP'}</Chip>}
       actions={
         <Button size="sm" onClick={() => setOpen(true)} label="Изменить">
           <Pencil className="size-3.5" />
@@ -49,6 +48,10 @@ export function ClientHostCard({ serverId }: { serverId: string }) {
       }
     >
       <div className="px-4 py-3 text-[13px]">
+        {/* вид адреса - у самого адреса: в шапке плашка на узкой карточке уходила на свою строку */}
+        <Chip tone={named ? 'ok' : 'muted'} className="mr-2">
+          {named ? 'имя' : 'IP'}
+        </Chip>
         <span className="font-mono">{data.clientHost || data.host}</span>
         {named && <span className="text-muted">, указывает на {data.host}</span>}
         {!named && (

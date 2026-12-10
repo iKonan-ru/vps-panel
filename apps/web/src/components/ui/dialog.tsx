@@ -9,7 +9,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 const stack: symbol[] = [];
 
 /**
- * Модальное окно; Esc и клик по затемнению закрывают. Закрывается с анимацией: пока она идёт,
+ * Модальное окно; на телефоне - нижняя панель во всю ширину. Esc и клик по затемнению закрывают. Закрывается с анимацией: пока она идёт,
  * окно показывает последние заголовок и содержимое (родитель обычно уже стёр данные окна) и не
  * принимает ни кликов, ни фокуса.
  */
@@ -48,6 +48,8 @@ export function Dialog({
     <div
       className={cn(
         'fixed inset-0 z-30 flex items-start justify-center overflow-y-auto bg-black/45 p-4 pt-[8vh] backdrop-blur-[3px]',
+        // телефон: панель снизу, своя прокрутка содержимого, шапка с крестиком на месте
+        'max-md:items-end max-md:overflow-hidden max-md:p-0 max-md:pt-[calc(env(safe-area-inset-top)+24px)]',
         closing ? 'pointer-events-none animate-fade-out' : 'animate-fade-in',
       )}
       role="presentation"
@@ -66,18 +68,23 @@ export function Dialog({
         aria-label={view.title}
         className={cn(
           'glass-strong relative z-10 w-full rounded-xl border shadow-2xl',
-          closing ? 'animate-pop-out' : 'animate-pop-in',
+          'max-md:flex max-md:max-h-full max-md:flex-col max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0',
+          closing
+            ? 'animate-pop-out max-md:animate-sheet-out'
+            : 'animate-pop-in max-md:animate-sheet-in',
           wide ? 'max-w-[900px]' : 'max-w-[560px]',
         )}
       >
-        <div className="flex items-center gap-3 border-b border-[var(--glass-border)] px-5 py-3.5">
+        <div className="flex shrink-0 items-center gap-3 border-b border-[var(--glass-border)] px-5 py-3.5 max-md:px-4 max-md:py-2.5">
           <div className="font-semibold">{view.title}</div>
           <div className="grow" />
           <Button size="icon" variant="ghost" aria-label="Закрыть" onClick={onClose}>
             <X className="size-4" />
           </Button>
         </div>
-        <div className="flex flex-col gap-4 p-5">{view.children}</div>
+        <div className="flex flex-col gap-4 p-5 max-md:min-h-0 max-md:overflow-y-auto max-md:p-4 max-md:pb-[calc(env(safe-area-inset-bottom)+16px)]">
+          {view.children}
+        </div>
       </div>
     </div>
   );
