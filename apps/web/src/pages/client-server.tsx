@@ -186,7 +186,7 @@ function ClientConns({ clientId, serverId }: { clientId: string; serverId: strin
   return (
     <Section
       title="Адреса"
-      info="С каких адресов клиент подключён к серверу и тот же адрес на других серверах. За одним адресом (мобильная сеть, NAT) могут быть и другие люди"
+      info="За одним адресом (NAT, мобильная сеть) бывают и другие люди"
       extra={<span className="text-xs text-muted">обновляется раз в 5&nbsp;с</span>}
     >
       {!data && !reason && <div className="px-4 py-3 text-[13px] text-muted">Загрузка&hellip;</div>}

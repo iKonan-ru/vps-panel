@@ -140,7 +140,7 @@ export function ClientPage() {
               onClick: async () => {
                 const ok = await ask({
                   title: `Перевыпустить ссылки для ${c.name}?`,
-                  text: 'Старые ссылки на подписку и личную страницу перестанут работать: подписка в приложениях клиента не будет обновляться до добавления новой. Подключения на серверах не изменятся.',
+                  text: 'Старые ссылки на подписку и личную страницу перестанут работать, подписку нужно добавить заново. Подключения не изменятся.',
                   okLabel: 'Перевыпустить',
                   danger: true,
                 });
@@ -382,10 +382,7 @@ export function ClientPage() {
         <div className="flex flex-col items-center gap-3">
           <div className="flex items-center gap-1 self-stretch text-[13px] text-muted">
             Одна подписка на все серверы
-            <InfoTip>
-              Подписка одна для всех приложений, различается только ссылка добавления. Список
-              серверов обновляется в приложении автоматически.
-            </InfoTip>
+            <InfoTip>Одна подписка на все приложения, серверы в ней обновляются сами.</InfoTip>
           </div>
           <QrCode text={data.subscription.url} alt="QR-код подписки VLESS" />
           <SubAppPicker
@@ -456,5 +453,5 @@ function noBindings(
   const reach = servers?.filter((s) => !access || access.some((a) => a.serverId === s.id));
   if (reach?.every((s) => s.services.length === 0))
     return 'На серверах нет сервисов: доступ появится после их установки';
-  return 'Пока ничего не заведено: синхронизация обычно занимает до минуты';
+  return 'Пока ничего не заведено: синхронизация идёт до минуты';
 }

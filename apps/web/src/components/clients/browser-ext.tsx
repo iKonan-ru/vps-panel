@@ -25,8 +25,8 @@ export function BrowserExtList({ exts, serverId }: { exts: GBrowserExt[]; server
       <div className="flex items-center gap-1 text-sm font-medium">
         Расширение через этот сервер
         <InfoTip>
-          Расширение отчитывается при изменениях и раз в 15&nbsp;мин, пока браузер открыт. При
-          &laquo;Авто&raquo; учитывается первый доступный сервер цепочки.
+          Обновляется при изменениях и раз в 15&nbsp;мин, пока браузер открыт.
+          &laquo;Авто&raquo;&nbsp;&mdash; первый доступный сервер цепочки.
         </InfoTip>
       </div>
       <div className="rounded-lg border border-border">

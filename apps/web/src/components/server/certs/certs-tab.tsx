@@ -51,7 +51,7 @@ export function CertsTab({ s }: { s: ServerDetail }) {
   return (
     <Section
       title="Сертификаты"
-      info="Сертификаты на серверах не нужны: панели сервисов открываются через поддомены VPS Panel, VPN их не требует. Исключение: прокси для браузера (naive) выпускает свой сертификат сам."
+      info="Обычно не нужны: панели сервисов открываются через поддомены VPS Panel. Прокси для браузера выпускает свой сам."
       extra={<Chip>{certs.length}</Chip>}
     >
       <div className="hidden md:block">

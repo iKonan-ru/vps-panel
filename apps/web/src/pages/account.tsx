@@ -224,8 +224,8 @@ export function AccountPage() {
             <span className="flex items-center gap-1">
               Неудачных входов за сутки
               <InfoTip>
-                После 5&nbsp;неудачных попыток вход приостанавливается на 15&nbsp;мин. После
-                5&nbsp;неудач за 15&nbsp;мин fail2ban банит IP на 1&nbsp;ч.
+                5&nbsp;неудач&nbsp;&mdash; вход закрыт на 15&nbsp;мин; 5&nbsp;неудач за
+                15&nbsp;мин&nbsp;&mdash; бан IP на 1&nbsp;ч.
               </InfoTip>
             </span>
           }
@@ -245,12 +245,7 @@ export function AccountPage() {
           }
         />
         <MetricCard
-          label={
-            <span className="flex items-center gap-1">
-              Активных сессий
-              <InfoTip>Выход на всех устройствах закрывает и эту сессию</InfoTip>
-            </span>
-          }
+          label={<span className="flex items-center gap-1">Активных сессий</span>}
           value={d ? <Num value={d.sessions.length} /> : '-'}
           note="вместе с этой"
           action={

@@ -85,7 +85,7 @@ export const mtproxylCmd: CommandDef = {
   group: 'install',
   service: 'MTProxyL',
   description:
-    'MTProto-прокси Telegram (telemt), с веб-панелью MTProxyL или без неё: прокси и его пользователи управляются из VPS Panel и так. Если прокси уже установлен, устанавливается только панель.',
+    'MTProto-прокси Telegram (telemt), по желанию с веб-панелью MTProxyL. Стоит прокси\u00a0\u2014 ставится только панель.',
   // 443 занят (3X-UI, Caddy сервера панели) - форма предложит свободный порт
   liveDefaults: 'mtproxyl',
   params: [

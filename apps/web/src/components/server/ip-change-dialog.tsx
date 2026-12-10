@@ -76,8 +76,7 @@ function IpChangeForm({
     return (
       <div className="flex flex-col gap-3">
         <Alert tone="ok">
-          Адрес изменён на {ip.trim()}. Ссылки и конфиги на личных страницах обновятся при
-          синхронизации в течение нескольких минут.
+          Адрес изменён на {ip.trim()}. Ссылки на личных страницах обновятся за несколько минут.
         </Alert>
         <div className="flex justify-end">
           <Button onClick={onClose}>Закрыть</Button>

@@ -136,7 +136,7 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
       {op.error && <Alert tone="bad">{op.error}</Alert>}
       <Section
         title="Резервные копии"
-        info="Конфиги и пользователи 3X-UI, WDTT, MTProxyL и Amnezia, сертификаты, настройки port-sync. Восстановление возможно на сервер, где эти сервисы уже установлены."
+        info="Конфиги и пользователи 3X-UI, WDTT, MTProxyL и AmneziaWG, сертификаты, port-sync. Восстановление&nbsp;&mdash; на сервер с теми же сервисами."
         extra={<Chip>{mine.length}</Chip>}
         actions={
           <Button

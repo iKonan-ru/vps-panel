@@ -55,7 +55,7 @@ export const mtproxylUninstallCmd: CommandDef = {
   group: 'maintain',
   service: 'MTProxyL',
   description:
-    'Удаляет MTProxyL с веб-панелью, пользователями и секретами (ссылки tg://proxy перестанут работать) или только веб-панель: прокси и пользователи остаются.',
+    'Удаляет MTProxyL с пользователями (ссылки tg://proxy перестанут работать) или только веб-панель.',
   params: [
     {
       name: 'MT_WHAT',
@@ -135,8 +135,7 @@ export const wdttUninstallCmd: CommandDef = {
   title: 'Удалить WDTT',
   group: 'maintain',
   service: 'WDTT',
-  description:
-    'Удаляет сервер WDTT, клиенты перестанут подключаться. База доступа остаётся на сервере.',
+  description: 'Удаляет сервер WDTT, клиенты перестанут подключаться.',
   params: [CONFIRM],
   timeoutSec: 5 * 60,
   script: `${PROLOGUE}

@@ -89,7 +89,7 @@ export function WdttTab({ s }: { s: ServerDetail }) {
       )}
       <Section
         title="Пользователи WDTT"
-        info="Один пароль на одного человека. Ссылки qwdtt:// и wdtt:// добавляются в приложение qWDTT."
+        info="Один пароль на человека. Ссылки добавляются в приложение qWDTT."
         extra={
           <Chip title="Лимит паролей WDTT">
             {data.passwords.length} из {data.limit}

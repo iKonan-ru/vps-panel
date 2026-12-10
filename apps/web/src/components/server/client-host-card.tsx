@@ -39,7 +39,7 @@ export function ClientHostCard({ serverId }: { serverId: string }) {
     <Section
       title="Адрес для клиентов"
       info={
-        'С именем смена IP\u00a0\u2014 правка одной записи в DNS, конфиги клиентов не меняются. С IP после смены адреса выданные AWG, WDTT и OpenFlux перестанут работать.'
+        'С именем смена IP\u00a0\u2014 одна правка в DNS. С IP после смены адреса конфиги AWG, WDTT и OpenFlux перестанут работать.'
       }
       actions={
         <Button size="sm" onClick={() => setOpen(true)} label="Изменить">
@@ -142,9 +142,8 @@ function ClientHostForm({
       )}
       {op.error && <Alert tone="bad">{op.error}</Alert>}
       <div className="text-xs text-muted">
-        Ссылки и конфиги на личных страницах перевыпустятся. VLESS-подписка обновится сама, а AWG,
-        WDTT и OpenFlux клиентам нужно один раз взять заново, иначе после смены IP они перестанут
-        работать.
+        Ссылки на личных страницах перевыпустятся. Подписка VLESS обновится сама, AWG, WDTT и
+        OpenFlux клиентам нужно взять заново.
       </div>
       <div className="flex flex-wrap justify-end gap-2">
         {data.clientHost && (

@@ -165,8 +165,7 @@ export function PortsyncDialog({
           <div className="flex items-center gap-1 text-[13px] text-muted">
             По одному значению в строке
             <InfoTip>
-              Порты SSH, 3X-UI, MTProxyL, WireGuard и опубликованные порты контейнеров port-sync
-              открывает сам
+              Порты SSH, 3X-UI, MTProxyL, WireGuard и контейнеров port-sync открывает сам
             </InfoTip>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

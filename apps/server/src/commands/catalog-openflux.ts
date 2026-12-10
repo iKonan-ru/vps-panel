@@ -64,7 +64,7 @@ export const openfluxCmd: CommandDef = {
   group: 'install',
   service: 'OpenFlux',
   description:
-    'Нода для приложения OpenFlux с первым каналом. Канал работает напрямую по TCP и, если заданы, через комнаты cups.online и Avito, документы Яндекса и Mail.ru, Телемост и Яндекс Доску.',
+    'Нода приложения OpenFlux с первым каналом: напрямую по TCP и через заданные запасные транспорты.',
   params: [
     {
       name: 'OF_CHANNEL',
@@ -205,8 +205,7 @@ export const openfluxUninstallCmd: CommandDef = {
   title: 'Удалить OpenFlux',
   group: 'maintain',
   service: 'OpenFlux',
-  description:
-    'Удаляет OpenFlux со всеми каналами, включая каналы клиентов. Приложения перестанут подключаться к этому серверу.',
+  description: 'Удаляет OpenFlux со всеми каналами, приложения перестанут подключаться.',
   params: [
     {
       name: 'CONFIRM',

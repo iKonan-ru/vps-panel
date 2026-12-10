@@ -70,9 +70,7 @@ export function useStepUp() {
   const dialog = (
     <Dialog open={open} onClose={() => finish(false)} title="Подтверждение действия">
       <form className="flex flex-col gap-4" onSubmit={submit}>
-        <div className="text-sm text-muted">
-          Бэкап панели и управление ботом требуют повторного подтверждения. Оно действует 5 минут.
-        </div>
+        <div className="text-sm text-muted">Нужно подтверждение, оно действует 5 минут.</div>
         <Field label="Пароль" htmlFor="step-up-password">
           <PasswordInput
             id="step-up-password"

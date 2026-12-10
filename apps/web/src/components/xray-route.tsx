@@ -141,9 +141,8 @@ export function XrayRouteDialog({ open, onClose }: { open: boolean; onClose: () 
           {label}
         </Chip>
         <InfoTip>
-          Панель отправляет сообщения через 3X-UI на зарубежных серверах. Если основной выход не
-          отвечает, используются запасные: пользователь <span className="font-mono">vps-panel</span>{' '}
-          на отмеченных серверах с 3X-UI.
+          Сообщения идут через 3X-UI зарубежного сервера; не отвечает&nbsp;&mdash; через запасные
+          (пользователь <span className="font-mono">vps-panel</span>).
         </InfoTip>
         <div className="grow" />
         {st.configured && (

@@ -232,8 +232,8 @@ export function InstallAgent({
         {pending && (
           <div className="flex flex-col gap-4">
             <div className="text-sm text-muted">
-              Сверьте отпечаток с тем, что показывает сервер или хостер. Если он не совпадает,
-              продолжать нельзя: на адресе может отвечать чужой сервер.
+              Сверить отпечаток с показанным сервером или хостером. Не совпадает&nbsp;&mdash; не
+              продолжать: отвечает чужой сервер.
             </div>
             <code className="break-all rounded-md bg-surface-2 p-3 text-xs">
               {pending.fingerprint}

@@ -48,7 +48,7 @@ export function WdttSettings() {
   return (
     <Section
       title="WDTT: звонки VK"
-      info="Ссылки на звонки VK получат все клиенты. Если список пуст, клиенты добавляют свои звонки в приложении"
+      info="Звонки VK для всех клиентов. Пусто&nbsp;&mdash; клиенты добавляют свои в приложении"
     >
       <form className="flex flex-col gap-3 p-4" onSubmit={save}>
         <Field label="Ссылки или хеши звонков, по одному в строке" htmlFor="wdtt-hashes">

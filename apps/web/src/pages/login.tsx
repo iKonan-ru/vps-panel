@@ -22,8 +22,8 @@ export function NoAdminPage() {
         <Logo size={32} />
         <div className="text-xl font-semibold">Администратор не создан</div>
         <div className="text-[13px] leading-relaxed text-muted">
-          Логин и пароль выдаются при установке панели. Если установка прервалась, администратор
-          создаётся в консоли сервера панели:
+          Логин и пароль выдаются при установке. Если она прервалась, создать администратора в
+          консоли сервера панели:
         </div>
         <code className="rounded-md bg-surface-2 px-3 py-2 font-mono text-[13px]">
           vps-panel admin init

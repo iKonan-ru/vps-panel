@@ -97,12 +97,7 @@ export function ServerLogFeed({ serverId }: { serverId?: string }) {
     <>
       <Section
         title={serverId ? 'Журнал сервера' : 'Журнал серверов'}
-        info={
-          <>
-            Связь агента, доступность из России, подключения, действия и изменения на сервере. Сроки
-            хранения, выгрузка и удаление&nbsp;&mdash; в&nbsp;настройках.
-          </>
-        }
+        info={<>Сроки хранения, выгрузка и удаление&nbsp;&mdash; в&nbsp;настройках.</>}
       >
         <div className="flex flex-col gap-3 border-b border-border p-4">
           <div
@@ -347,7 +342,7 @@ function DestTable({
   return (
     <Section
       title="Назначения"
-      info="Куда ходили клиенты VLESS за период: сумма запросов по журналу доступа Xray. Поиск по клиенту, пользователю xray или адресу назначения."
+      info="Куда ходили клиенты VLESS: запросы по журналу Xray."
       extra={rows && <Chip>{rows.length}</Chip>}
     >
       {loading ? (

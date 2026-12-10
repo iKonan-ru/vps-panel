@@ -201,7 +201,6 @@ export function Maintenance({
     <>
       <Section
         title="Обслуживание"
-        info="Перед исправлением показывается, что изменится"
         extra={
           <>
             {high > 0 && <Chip tone="bad">критичных: {high}</Chip>}

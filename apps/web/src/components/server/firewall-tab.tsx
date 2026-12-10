@@ -269,8 +269,8 @@ export function FirewallTab({ s }: { s: ServerDetail }) {
           <div className="flex items-center gap-1 font-semibold">
             Слушает наружу
             <InfoTip>
-              Зачёркнутое закрыто firewall. Открывается правилом или известным процессом в
-              настройках port-sync.
+              Зачёркнутое закрыто. Открыть&nbsp;&mdash; правилом или процессом в настройках
+              port-sync.
             </InfoTip>
           </div>
         </div>
@@ -292,8 +292,7 @@ export function FirewallTab({ s }: { s: ServerDetail }) {
 
       <Dialog open={disableOpen} onClose={() => setDisableOpen(false)} title="Выключить firewall?">
         <div className="text-sm text-muted">
-          Все порты сервера откроются снаружи. Правила DOCKER-USER останутся; сбросить их можно
-          перезапуском docker, он обрывает VPN-соединения.
+          Все порты откроются снаружи. Правила DOCKER-USER останутся до перезапуска docker.
         </div>
         <div className="flex justify-end gap-2">
           <Button onClick={() => setDisableOpen(false)}>Отмена</Button>

@@ -126,7 +126,7 @@ export function OpenfluxTab({ s }: { s: ServerDetail }) {
       )}
       <Section
         title="Каналы OpenFlux"
-        info="Канал: ключ и набор транспортов, ссылка канала содержит ключ. На каждое одновременно работающее устройство нужен свой канал."
+        info="Канал&nbsp;&mdash; ключ и набор транспортов. Каждому одновременно работающему устройству нужен свой."
         extra={<Chip>{data.channels.length}</Chip>}
         actions={
           <Button
@@ -337,9 +337,7 @@ function ChannelForm({
   return (
     <form className="flex flex-col gap-3" onSubmit={submit}>
       <div className="text-[13px] text-muted">
-        Прямое подключение есть всегда. Документы, конференция и доска служат запасными
-        транспортами: документ с редактированием по ссылке, доска, открытая гостям, по одной ссылке
-        на канал.
+        Прямое подключение есть всегда, остальное&nbsp;&mdash; запасные транспорты.
       </div>
       <Checkbox checked={cups} onChange={() => setCups(!cups)} label="Комнаты cups.online" />
       <Checkbox checked={avito} onChange={() => setAvito(!avito)} label="Комнаты Avito" />

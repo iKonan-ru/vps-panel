@@ -331,7 +331,7 @@ function ServersList() {
                       !s.enabled &&
                       !(await ask({
                         title: `Заводить клиентов на сервере панели ${s.name}?`,
-                        text: 'Клиенты будут заведены во всех установленных сервисах. Порты 80 и 443 заняты панелью, а нагрузка клиентов ляжет на её сервер.',
+                        text: 'Клиенты появятся во всех сервисах, нагрузка ляжет на сервер панели. Порты 80 и 443 заняты панелью.',
                         okLabel: 'Заводить',
                       }))
                     )
@@ -404,7 +404,7 @@ function InboundsForm({ server, onDone }: { server: GServer; onDone: () => void 
   return (
     <div className="flex flex-col gap-3">
       <div className="text-[13px] text-muted">
-        Клиенты добавляются в отмеченные inbound VLESS; новые inbound отмечаются автоматически
+        Клиенты добавляются в отмеченные inbound, новые отмечаются сами
       </div>
       {data.length === 0 && <div className="text-sm text-muted">Inbound VLESS нет</div>}
       {data.map((i) => (

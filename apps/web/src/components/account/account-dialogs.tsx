@@ -187,8 +187,7 @@ export function PasswordDialog({ onClose }: { onClose: () => void }) {
           />
         </Field>
         <div className="text-xs text-muted">
-          Восстановления пароля нет, сброс только из консоли сервера панели: vps-panel admin
-          password. Другие устройства выйдут из панели.
+          Сброс только из консоли: vps-panel admin password. Другие устройства выйдут.
         </div>
         {act.error && <Alert tone="bad">{act.error}</Alert>}
         <Button type="submit" variant="primary" disabled={act.busy}>
@@ -292,8 +291,7 @@ export function CodesDialog({ onClose }: { onClose: () => void }) {
       {codes ? (
         <>
           <div className="text-[13px] text-muted">
-            Каждый код годится для одного входа без телефона. Коды показываются один раз, прежние
-            больше не действуют.
+            Код&nbsp;&mdash; один вход без телефона. Показываются один раз, прежние не действуют.
           </div>
           <BackupCodes codes={codes} />
           <Button variant="primary" onClick={onClose}>

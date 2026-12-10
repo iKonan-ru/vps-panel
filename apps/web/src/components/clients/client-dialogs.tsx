@@ -46,8 +46,8 @@ export function ProxyLinks({
       <div className="flex flex-col gap-4">
         <BrowserExtList exts={exts} serverId={binding.serverId} />
         <div className="text-[13px] text-muted">
-          Расширение для Chrome и Firefox устанавливается с личной страницы клиента и настраивается
-          само. Ссылка для приложений NaiveProxy (NekoBox и&nbsp;др.) содержит пароль.
+          Расширение для браузера&nbsp;&mdash; на личной странице клиента. Ссылка для NaiveProxy
+          (NekoBox и&nbsp;др.) содержит пароль.
         </div>
         <LinkButton href={link} size="md" wide copyTitle="Скопировать ссылку">
           naive+https

@@ -408,8 +408,7 @@ function WatchRuleDialog({
           htmlFor={`${id}-t`}
           hint={
             <>
-              Через сколько минут без связи клиент считается отключённым. AWG замечает отключение не
-              раньше чем через 3{NB}мин
+              Минут без связи до &laquo;отключён&raquo;. AWG замечает не раньше чем через 3{NB}мин
             </>
           }
         >
@@ -469,7 +468,7 @@ export function ClientWatchSettings() {
   return (
     <Section
       title="Подключения клиентов"
-      info="Сообщение в Telegram, когда клиент пропадает со связи или снова появляется. Проверка раз в минуту"
+      info="Сообщение в Telegram, когда клиент пропал или вернулся. Проверка раз в минуту"
       actions={
         <Button size="sm" onClick={() => setAdding(true)} label="Добавить" disabled={!data}>
           <Plus className="size-3.5" />
@@ -505,7 +504,7 @@ export function ClientWatchSection({ clientId }: { clientId: string }) {
   return (
     <Section
       title="Уведомления"
-      info="Сообщение в Telegram, когда клиент пропадает со связи или снова появляется. Настроить можно и из окна подключения сервиса"
+      info="Сообщение в Telegram, когда клиент пропал или вернулся"
       extra={count > 0 && <Chip>{count}</Chip>}
       actions={
         <Button size="sm" onClick={() => setAdding(true)} label="Добавить" disabled={!data}>

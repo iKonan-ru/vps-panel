@@ -169,9 +169,7 @@ export function EditInboundForm({
       {act.error && <Alert tone="bad">{act.error}</Alert>}
       {risky && (
         <div className="text-xs text-muted">
-          Около 30&nbsp;с: панель проверяет, что Xray работает, и при остановке возвращает inbound
-          как был. Подписки получат новые ссылки сами, пользователям без подписки нужна новая
-          ссылка.
+          Около 30&nbsp;с; если Xray остановится, inbound вернётся как был. Подписки обновятся сами.
           {inbound.telegramExit ? ' Выход в Telegram через этот inbound обновится сам.' : ''}
         </div>
       )}

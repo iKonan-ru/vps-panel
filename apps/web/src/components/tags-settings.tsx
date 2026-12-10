@@ -32,9 +32,7 @@ export function TagsSettings() {
   return (
     <Section
       title="Теги серверов"
-      info={
-        'Теги ставятся у сервера: карандаш рядом с именем или поле при добавлении. Здесь\u00a0\u2014 цвет, имя и удаление со всех серверов'
-      }
+      info={'Теги ставятся у сервера, здесь\u00a0\u2014 цвет, имя и удаление'}
     >
       {data === undefined ? (
         <div className="px-4 py-3 text-[13px] text-muted">Загрузка&hellip;</div>

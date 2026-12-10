@@ -336,8 +336,7 @@ export function CascadeForm({
       {act.error && <Alert tone="bad">{act.error}</Alert>}
       {Object.keys(realityEdit).length > 0 && (
         <div className="text-xs text-muted">
-          Ссылки клиентов на этот каскад изменятся, подписки обновятся сами; если Xray остановится,
-          панель вернёт inbound входа как был
+          Ссылки изменятся, подписки обновятся сами; если Xray остановится, inbound вернётся как был
         </div>
       )}
       {!editing && (

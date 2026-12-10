@@ -125,7 +125,7 @@ export function XuiTab({ s }: { s: ServerDetail }) {
         <Alert tone="bad">
           Xray не работает, VLESS недоступен.
           {xrayError && <span className="block font-mono text-xs">{xrayError}</span>}
-          После исправления inbound в панели 3X-UI (например, занятого порта) Xray запустится сам.
+          После исправления inbound в панели 3X-UI Xray запустится сам.
         </Alert>
       )}
       {(op.error ?? updates.error) && <Alert tone="bad">{op.error ?? updates.error}</Alert>}

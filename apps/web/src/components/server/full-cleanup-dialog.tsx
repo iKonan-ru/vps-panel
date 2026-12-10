@@ -133,7 +133,7 @@ export function FullCleanupDialog({ s, onClose }: { s: ServerDetail; onClose: ()
           disabled={disabled}
           onChange={(e) => setPortReady(e.target.checked)}
           label="TCP 22 разрешён во внешнем firewall хостинга (или его нет)"
-          hint="До очистки панель проверит SSH-вход на порт 22 своим ключом. Если вход не удастся, очистка остановится."
+          hint="Перед очисткой панель проверит вход на порт 22 своим ключом"
         />
       )}
       {data?.connections && data.connections.items.length > 0 && (
@@ -146,17 +146,15 @@ export function FullCleanupDialog({ s, onClose }: { s: ServerDetail; onClose: ()
             </div>
           ))}
           <p className="text-sm text-muted">
-            Если связанный сервер недоступен или снятие связи не удалось, очистка остановится. Уже
-            снятые связи автоматически не восстанавливаются.
+            Не удалось снять связь&nbsp;&mdash; очистка остановится, снятые связи не вернутся.
           </p>
         </div>
       )}
       {self ? (
         <>
           <Alert>
-            Сервер панели очищается по SSH. Команда покажет состав, запросит новый пароль root и
-            проверит вход перед удалением. Чтобы вернуть порт 22 на самом сервере панели, сначала
-            измените его в настройках сервера. Выбор порта ниже относится к отвязываемым серверам.
+            Сервер панели очищается командой по SSH: она покажет состав, запросит пароль root и
+            проверит вход. Порт ниже&nbsp;&mdash; для отвязываемых серверов.
           </Alert>
           <code className="text-sm">vps-panel uninstall --full</code>
           <Button disabled={disabled} onClick={() => copy.copy('vps-panel uninstall --full')}>
@@ -175,7 +173,7 @@ export function FullCleanupDialog({ s, onClose }: { s: ServerDetail; onClose: ()
               <Field
                 label="Новый пароль root"
                 htmlFor={`detach-password-${peer.id}`}
-                hint="От 12 символов. Перед снятием агента будет проверен отдельный SSH-вход."
+                hint="От 12 символов, вход проверяется заранее"
               >
                 <Input
                   id={`detach-password-${peer.id}`}
@@ -255,8 +253,8 @@ export function FullCleanupDialog({ s, onClose }: { s: ServerDetail; onClose: ()
       ) : (
         <>
           <Alert>
-            Выбранные сервисы, их пользователи, ключи и данные будут удалены без возможности
-            восстановления. После успешной очистки сервер исчезнет из панели.
+            Выбранные сервисы с пользователями, ключами и данными удалятся безвозвратно, сервер
+            исчезнет из панели.
           </Alert>
           {plan.isFetching && (
             <p className="text-sm text-muted">Проверка состава сервера&hellip;</p>
@@ -318,7 +316,7 @@ export function FullCleanupDialog({ s, onClose }: { s: ServerDetail; onClose: ()
               <Field
                 label="Новый пароль root"
                 htmlFor="full-cleanup-password"
-                hint="От 12 символов. Перед удалением панель проверит отдельный SSH-вход. Пароль не сохраняется в панели."
+                hint="От 12 символов, вход проверяется заранее, в панели не хранится"
               >
                 <Input
                   id="full-cleanup-password"

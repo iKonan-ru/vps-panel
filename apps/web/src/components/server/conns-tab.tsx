@@ -339,9 +339,8 @@ export function ConnsTab({ s }: { s: ServerDetail }) {
       title: `Заблокировать ${ip}?`,
       text: (
         <>
-          С этого адреса закроются все порты сервера, а его текущие соединения будут сброшены.
-          Правило появится во вкладке Firewall, в &laquo;Своих правилах&raquo;, и снимается там же.
-          Если за адресом несколько человек (мобильная сеть, офис), они тоже потеряют доступ.
+          Все порты закроются для адреса, соединения сбросятся. Снять&nbsp;&mdash; в Firewall,
+          &laquo;Свои правила&raquo;. За адресом может быть несколько человек.
         </>
       ),
       okLabel: 'Заблокировать',
@@ -412,7 +411,7 @@ export function ConnsTab({ s }: { s: ServerDetail }) {
 
       <Section
         title="Адреса"
-        info="Кто подключён: адрес клиента, вход каскада или сервер панели. За одним адресом (NAT, мобильная сеть) могут быть несколько человек, а у одного человека бывает несколько адресов"
+        info="За одним адресом (NAT, мобильная сеть) бывает несколько человек, у человека&nbsp;&mdash; несколько адресов"
         extra={<span className="text-xs text-muted">обновляется раз в 5&nbsp;с</span>}
       >
         <div className="flex flex-wrap gap-1.5 border-b border-border px-4 py-2.5">
@@ -467,10 +466,7 @@ export function ConnsTab({ s }: { s: ServerDetail }) {
       </Section>
 
       {(data.awg.length > 0 || data.errors.awg) && (
-        <Section
-          title="AWG"
-          info="Пиры с handshake за последние 3 минуты (UDP): соединений как таковых нет"
-        >
+        <Section title="AWG" info="Пиры с handshake за 3 минуты">
           {data.errors.awg && (
             <div className="px-4 py-3 text-[13px] text-bad">{data.errors.awg}</div>
           )}
@@ -495,7 +491,7 @@ export function ConnsTab({ s }: { s: ServerDetail }) {
       {blockedList.length > 0 && (
         <Section
           title="Заблокированные адреса"
-          info="Блокировка постоянная: правило ufw остаётся, пока его не снять. Те же правила видны во вкладке Firewall, в &laquo;Своих правилах&raquo;"
+          info="Правило ufw действует до снятия; оно же в Firewall, &laquo;Свои правила&raquo;"
         >
           {blockedList.map((r) => (
             <div
@@ -516,10 +512,7 @@ export function ConnsTab({ s }: { s: ServerDetail }) {
         </Section>
       )}
 
-      <Section
-        title="Порты"
-        info="Внешние TCP-порты сервисов и сколько соединений и адресов на каждом. HTTP-транспорты (XHTTP) открывают много параллельных соединений даже от одного клиента"
-      >
+      <Section title="Порты" info="XHTTP открывает много соединений даже от одного клиента">
         {data.ports.length > 1 && (
           <div className="border-b border-border">
             <SortBar

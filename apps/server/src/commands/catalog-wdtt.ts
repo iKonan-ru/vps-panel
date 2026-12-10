@@ -14,7 +14,7 @@ export const wdttCmd: CommandDef = {
   group: 'install',
   service: 'WDTT',
   description:
-    'Сервер qWDTT: VPN через инфраструктуру звонков VK. Пользователи добавляются в приложении qWDTT по паролю владельца.',
+    'Сервер qWDTT: VPN через звонки VK. Пользователи входят в приложении qWDTT по паролю.',
   params: [
     {
       name: 'WDTT_PASSWORD',

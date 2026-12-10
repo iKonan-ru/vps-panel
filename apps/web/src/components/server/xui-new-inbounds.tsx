@@ -163,8 +163,7 @@ export function NewInboundsForm({
       {samePorts && <Alert tone="bad">У RAW и XHTTP одинаковый порт</Alert>}
       {act.error && <Alert tone="bad">{act.error}</Alert>}
       <div className="text-xs text-muted">
-        На каждый тип около 30&nbsp;с: панель проверяет, что Xray работает. Клиенты панели добавятся
-        сразу после этого.
+        Около 30&nbsp;с на тип, затем добавятся клиенты панели.
       </div>
       <div className="flex justify-end gap-2">
         <Button onClick={onCancel} disabled={act.busy}>

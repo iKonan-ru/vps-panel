@@ -6,8 +6,7 @@ export const xuiCmd: CommandDef = {
   title: '3X-UI',
   group: 'install',
   service: '3X-UI',
-  description:
-    'Панель 3X-UI с Xray. Панель доступна только через VPS Panel, подписки клиентам выдаёт VPS Panel.',
+  description: 'Панель 3X-UI с Xray, открывается и выдаёт подписки через VPS Panel.',
   params: [
     {
       name: 'XUI_USERNAME',

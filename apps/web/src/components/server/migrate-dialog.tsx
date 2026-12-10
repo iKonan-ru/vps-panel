@@ -28,9 +28,8 @@ export function MigrateDialog({
     <Dialog open={open} onClose={onClose} title="Перенос на другой сервер">
       <div className="flex flex-col gap-4 p-5">
         <div className="text-[13px] text-muted">
-          На новом сервере ставятся те же сервисы с теми же портами, раскладываются данные этого
-          сервера, клиенты панели переходят туда с теми же ключами. Этот сервер затем снимается или
-          удаляется из панели&nbsp;&mdash; это выбирается на следующем шаге.
+          Те же сервисы, порты и данные на новом сервере, клиенты переходят с теми же ключами. Что
+          сделать с этим сервером&nbsp;&mdash; на следующем шаге.
         </div>
         <Field label="Новый сервер" htmlFor="migrate-target">
           <Select id="migrate-target" value={target} onChange={(e) => setTarget(e.target.value)}>

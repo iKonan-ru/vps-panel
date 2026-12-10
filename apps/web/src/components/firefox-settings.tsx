@@ -64,7 +64,7 @@ export function FirefoxSettings() {
     <Section
       title="Расширение Firefox"
       info={
-        'Firefox устанавливает только расширения, подписанные Mozilla. Ключ выдаётся на addons.mozilla.org: Tools\u00a0\u2192 Manage API Keys. Без ключа на личных страницах доступно только расширение для Chrome'
+        'Firefox ставит только подписанные Mozilla расширения. Ключ: addons.mozilla.org, Tools\u00a0\u2192 Manage API Keys. Без ключа\u00a0\u2014 только расширение для Chrome'
       }
       extra={
         <>

@@ -130,7 +130,7 @@ export function TelegramSettings() {
   return (
     <Section
       title="Уведомления в Telegram"
-      info="Токен выдаёт @BotFather. Чтобы найти chat id, напишите боту любое сообщение"
+      info="Токен выдаёт @BotFather. Для Chat ID написать боту любое сообщение"
       extra={
         <>
           {!st.tokenSet ? (

@@ -54,7 +54,7 @@ export function EditServerDialog({
         <Field
           label="Имя сервера"
           htmlFor="ed-name"
-          hint="Из имени составляются поддомены панели сервисов: после смены они меняются"
+          hint="Из имени строятся поддомены панелей сервисов"
         >
           <ServerNameInput
             id="ed-name"

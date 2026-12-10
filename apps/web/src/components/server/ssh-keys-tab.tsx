@@ -83,7 +83,7 @@ export function SshKeysTab({ s }: { s: ServerDetail }) {
     <>
       <Section
         title="Ключи root"
-        info="Исправление SSH отключает вход по паролю: у root нужен хотя бы один ключ. Прежний файл сохраняется в authorized_keys.vps-panel.bak."
+        info="Исправление SSH отключает вход по паролю: нужен хотя бы один ключ. Прежний файл&nbsp;&mdash; authorized_keys.vps-panel.bak."
         actions={
           <Button
             size="icon-sm"

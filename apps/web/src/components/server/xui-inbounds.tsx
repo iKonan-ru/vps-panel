@@ -97,9 +97,7 @@ export function XuiInbounds({
     <>
       <Section
         title="Inbound"
-        info={
-          'Здесь добавляются соединения VLESS (RAW и XHTTP с Reality), меняются подпись, порт и включение, inbound удаляется; остальное\u00a0\u2014 в панели 3X-UI'
-        }
+        info={'VLESS RAW и XHTTP с Reality; остальное\u00a0\u2014 в панели 3X-UI'}
         extra={data && <Chip>{list.length}</Chip>}
         actions={
           <Button

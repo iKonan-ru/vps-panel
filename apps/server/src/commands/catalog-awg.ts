@@ -105,7 +105,7 @@ export const awgCmd: CommandDef = {
   group: 'install',
   service: 'AmneziaWG',
   description:
-    'Сервер AmneziaWG в контейнере, совместимый с приложением Amnezia. Дополнительный экземпляр нужен для второй версии протокола на том же сервере.',
+    'Сервер AmneziaWG в контейнере для приложения Amnezia. Второй экземпляр\u00a0\u2014 для другой версии протокола.',
   params: [
     {
       name: 'AWG_VERSION',

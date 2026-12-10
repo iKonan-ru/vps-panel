@@ -14,7 +14,7 @@ export function WdttLinksView({ links }: { links: WdttLinks }) {
       <div className="flex items-center gap-1 self-stretch text-[13px] text-muted">
         Для приложений qWDTT и PWDTT
         <InfoTip>
-          Старая ссылка wdtt:// нужна на случай несовместимости. QR содержит ссылку qwdtt://.
+          wdtt://&nbsp;&mdash; запасная, для старых версий приложения. В QR&nbsp;&mdash; qwdtt://.
         </InfoTip>
       </div>
       <QrCode text={links.qwdtt} alt="QR-код qwdtt" />

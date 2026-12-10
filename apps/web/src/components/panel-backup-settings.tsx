@@ -64,10 +64,9 @@ export function PanelBackupSettings() {
         title="Резервная копия панели"
         info={
           <>
-            База панели, её ключи шифрования и SSH-ключ. Тем же паролем шифруются скачанные копии
-            серверов. Восстановление:{' '}
-            <span className="font-mono">vps-panel restore &lt;файл&gt;</span>. Расшифровка вручную:{' '}
-            <span className="break-all font-mono">{st.decryptHint}</span>
+            База панели, ключи шифрования и SSH-ключ; тем же паролем шифруются копии серверов.
+            Восстановление: <span className="font-mono">vps-panel restore &lt;файл&gt;</span>.
+            Расшифровка вручную: <span className="break-all font-mono">{st.decryptHint}</span>
           </>
         }
         extra={

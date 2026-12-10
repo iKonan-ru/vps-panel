@@ -81,7 +81,7 @@ export function PanelVersionSettings() {
   return (
     <Section
       title="Версия панели"
-      info="Предварительный канал получает и предварительные версии. Из консоли: vps-panel update"
+      info="Из консоли: vps-panel update"
       extra={
         <>
           <Chip>{st.current}</Chip>
