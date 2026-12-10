@@ -1,4 +1,3 @@
-import { ActionPanel } from '@/components/action-output';
 import { PortsyncDialog, RuleDialog } from '@/components/server/firewall-dialogs';
 import { MetricCard } from '@/components/server/metric-card';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -16,6 +15,7 @@ import { actions } from '@/lib/actions';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { ago } from '@/lib/format';
+import { showAction } from '@/lib/server-actions';
 import { serverLock } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -39,7 +39,6 @@ export function FirewallTab({ s }: { s: ServerDetail }) {
   const lock = serverLock(s);
   const canAct = online && !lock.busy;
   const op = useAction();
-  const [actionId, setActionId] = useState<{ id: string; title: string } | null>(null);
   const [disableOpen, setDisableOpen] = useState(false);
   const [ruleOpen, setRuleOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -60,14 +59,14 @@ export function FirewallTab({ s }: { s: ServerDetail }) {
   async function enable() {
     await run(async () => {
       const r = await actions.firewallEnable(s.id);
-      setActionId({ id: r.actionId, title: 'Включение firewall' });
+      showAction(s.id, { id: r.actionId, title: 'Включение firewall' });
     });
   }
   async function disable(restartDocker: boolean) {
     setDisableOpen(false);
     await run(async () => {
       const r = await actions.firewallDisable(s.id, restartDocker);
-      setActionId({ id: r.actionId, title: 'Выключение firewall' });
+      showAction(s.id, { id: r.actionId, title: 'Выключение firewall' });
     });
   }
 
@@ -172,14 +171,6 @@ export function FirewallTab({ s }: { s: ServerDetail }) {
           }
         />
       </div>
-
-      {actionId && (
-        <ActionPanel
-          title={actionId.title}
-          actionId={actionId.id}
-          onHide={() => setActionId(null)}
-        />
-      )}
 
       <Section
         title="Правила"

@@ -1,18 +1,18 @@
-import { ActionOutput } from '@/components/action-output';
+import { ActionCard } from '@/components/action-output';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { InfoTip } from '@/components/ui/info-tip';
 import { Input } from '@/components/ui/input';
+import { ModeCard } from '@/components/ui/mode-card';
 import { actions } from '@/lib/actions';
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
 import { useAction } from '@/lib/use-action';
 import { useCopy } from '@/lib/use-copy';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, KeyRound, RotateCcw } from 'lucide-react';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 
 type Mode = 'password' | 'key' | 'manual';
 
@@ -84,7 +84,9 @@ export function InstallAgent({
   if (actionId) {
     return (
       <div className="flex flex-col gap-3">
-        <ActionOutput
+        <ActionCard
+          bare
+          title={null}
           actionId={actionId}
           onFinished={(code) => {
             setFinished(true);
@@ -254,28 +256,6 @@ export function InstallAgent({
 /** Команда добавления ключа панели в authorized_keys текущего пользователя. */
 function keyCommand(publicKey: string) {
   return `mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo '${publicKey}' >> ~/.ssh/authorized_keys`;
-}
-
-function ModeCard({
-  active,
-  onClick,
-  title,
-  text,
-}: { active: boolean; onClick: () => void; title: string; text: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        'flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors',
-        active ? 'border-accent bg-accent/10' : 'border-border bg-surface-2 hover:border-muted',
-      )}
-    >
-      <span className="text-sm font-medium">{title}</span>
-      <span className="text-xs text-muted">{text}</span>
-    </button>
-  );
 }
 
 function CopyButton({ text }: { text: string }) {

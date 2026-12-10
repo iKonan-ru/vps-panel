@@ -1,4 +1,4 @@
-import { ActionOutput } from '@/components/action-output';
+import { ActionCard } from '@/components/action-output';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -247,7 +247,7 @@ export function FullCleanupDialog({ s, onClose }: { s: ServerDetail; onClose: ()
             </>
           )}
           {start.error && <Alert tone="bad">{start.error}</Alert>}
-          {actionId && <ActionOutput actionId={actionId} onFinished={complete} />}
+          {actionId && <ActionCard bare title={null} actionId={actionId} onFinished={complete} />}
           <Button disabled={disabled} onClick={() => void plan.refetch()}>
             Проверить заново
           </Button>
@@ -360,7 +360,7 @@ export function FullCleanupDialog({ s, onClose }: { s: ServerDetail; onClose: ()
             </>
           )}
           {start.error && <Alert tone="bad">{start.error}</Alert>}
-          {actionId && <ActionOutput actionId={actionId} onFinished={complete} />}
+          {actionId && <ActionCard bare title={null} actionId={actionId} onFinished={complete} />}
           {finished === 0 && (
             <Alert tone="ok">
               Очистка завершена. Вход root по новому паролю сохранён.{' '}

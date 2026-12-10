@@ -1,9 +1,8 @@
-import { ActionOutput } from '@/components/action-output';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { ClientsChip, ConnsCount } from '@/components/server-conns';
 import { ServerOrigin } from '@/components/server-origin';
 import { ServerStatusChip } from '@/components/server-status';
-import { ActiveActions } from '@/components/server/active-actions';
+import { ServerActions } from '@/components/server/active-actions';
 import { AwgTab } from '@/components/server/awg/awg-tab';
 import { BackupsTab } from '@/components/server/backups-tab';
 import { CertsTab } from '@/components/server/certs/certs-tab';
@@ -36,12 +35,12 @@ import { CopyText } from '@/components/ui/copy-text';
 import { PageTitle } from '@/components/ui/page-title';
 import { LoadState } from '@/components/ui/placeholder';
 import { Presence } from '@/components/ui/presence';
-import { Section } from '@/components/ui/section';
 import { Tabs } from '@/components/ui/tabs';
 import { actions } from '@/lib/actions';
 import { loadChunk } from '@/lib/chunk';
 import { cn } from '@/lib/cn';
 import { agentVersionShort, cap, uptime } from '@/lib/format';
+import { showAction, useActionRunning } from '@/lib/server-actions';
 import { serverLock, useServer } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useNavigate, useParams } from '@tanstack/react-router';
@@ -56,7 +55,6 @@ import {
   Truck,
   Wand2,
   Wrench,
-  X,
 } from 'lucide-react';
 import { Suspense, lazy, useState } from 'react';
 
@@ -130,16 +128,21 @@ export function ServerPage() {
   const [reinstall, setReinstall] = useState(false);
   const [remove, setRemove] = useState(false);
   const agentStart = useAction();
-  const agentCancel = useAction();
-  // обновление агента, запущенное с этой страницы: его ход - под шапкой; done - вывод закончился
-  const [agentAction, setAgentAction] = useState<{ id: string; done: boolean } | null>(null);
+  // обновление агента, запущенное с этой страницы: его ход - в списке под вкладками
+  const [agentAction, setAgentAction] = useState<string | null>(null);
+  const agentRunning = useActionRunning(id, agentAction);
 
   async function updateAgent() {
     if (!s) return;
-    agentCancel.setError(null);
     await agentStart.run(async () => {
       const r = await actions.agentUpdate(s.id);
-      setAgentAction({ id: r.actionId, done: false });
+      setAgentAction(r.actionId);
+      showAction(s.id, {
+        id: r.actionId,
+        title: 'Обновление агента',
+        holds: true,
+        cancel: () => actions.agentUpdateCancel(s.id),
+      });
     });
   }
 
@@ -153,8 +156,7 @@ export function ServerPage() {
   const noAgent = s.status === 'no-agent';
   const lock = serverLock(s);
   // агент обновляется: запуск, своё обновление до конца вывода или обновление по данным панели
-  const agentUpdating =
-    agentStart.busy || (agentAction !== null && !agentAction.done) || s.agentUpdating;
+  const agentUpdating = agentStart.busy || agentRunning || s.agentUpdating;
 
   return (
     <>
@@ -321,40 +323,6 @@ export function ServerPage() {
       <Tabs items={available} value={tab} onChange={setTab} />
 
       {agentStart.error && <Alert tone="bad">Не удалось обновить агент: {agentStart.error}</Alert>}
-      {agentCancel.error && <Alert tone="bad">Не удалось отменить: {agentCancel.error}</Alert>}
-      {agentAction && (
-        <Section
-          title="Обновление агента"
-          actions={
-            <>
-              {!agentAction.done && (
-                <Button
-                  size="sm"
-                  variant="danger"
-                  disabled={agentCancel.busy}
-                  onClick={() => void agentCancel.run(() => actions.agentUpdateCancel(s.id))}
-                  label="Отменить"
-                >
-                  <X className="size-3.5" />
-                </Button>
-              )}
-              {/* скрыть - после конца: вывод держит признак "обновляется" (onFinished) */}
-              {agentAction.done && (
-                <Button size="sm" onClick={() => setAgentAction(null)} label="Скрыть">
-                  <X className="size-3.5" />
-                </Button>
-              )}
-            </>
-          }
-        >
-          <div className="p-4">
-            <ActionOutput
-              actionId={agentAction.id}
-              onFinished={() => setAgentAction((a) => (a ? { ...a, done: true } : a))}
-            />
-          </div>
-        </Section>
-      )}
       {!online && s.status !== 'no-agent' && tab !== 'log' && (
         <Alert>
           {agentUpdating
@@ -362,7 +330,7 @@ export function ServerPage() {
             : 'Сервер не в сети: показаны последние данные, действия недоступны'}
         </Alert>
       )}
-      <ActiveActions s={s} />
+      <ServerActions s={s} />
       {noAgent && tab !== 'log' && (
         <Alert className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <span>Агент ещё не подключался</span>

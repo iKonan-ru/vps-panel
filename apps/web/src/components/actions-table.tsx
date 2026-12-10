@@ -1,4 +1,4 @@
-import { ActionOutput } from '@/components/action-output';
+import { ActionCard, ActionStatusChip } from '@/components/action-output';
 import { ServerOrigin } from '@/components/server-origin';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -11,22 +11,6 @@ import { dateTime } from '@/lib/format';
 import { Link } from '@tanstack/react-router';
 import { FileText } from 'lucide-react';
 import { useState } from 'react';
-
-/** Итог действия: выполняется, успех или ошибка (с кодом - withCode). */
-export function ActionStatusChip({
-  finishedAt,
-  exitCode,
-  withCode,
-}: { finishedAt: string | null; exitCode: number | null; withCode?: boolean }) {
-  if (finishedAt === null)
-    return (
-      <Chip tone="accent" dot pulse>
-        выполняется
-      </Chip>
-    );
-  if (exitCode === 0) return <Chip tone="ok">успех</Chip>;
-  return <Chip tone="bad">{withCode ? `ошибка (код ${exitCode})` : 'ошибка'}</Chip>;
-}
 
 /** Журнал действий с окном вывода; serverNames - колонка "Сервер" общего журнала. */
 export function ActionsTable({
@@ -116,7 +100,7 @@ export function ActionsTable({
         title={open ? actionName(open) : ''}
         wide
       >
-        {open && <ActionOutput actionId={open.id} />}
+        {open && <ActionCard bare title={null} actionId={open.id} />}
       </Dialog>
     </>
   );

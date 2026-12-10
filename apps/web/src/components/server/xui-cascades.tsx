@@ -1,4 +1,3 @@
-import { ActionPanel } from '@/components/action-output';
 import { CascadeForm, MODE_TITLE } from '@/components/server/xui-cascade-form';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -7,6 +6,7 @@ import { useConfirm } from '@/components/ui/confirm';
 import { Dialog } from '@/components/ui/dialog';
 import { Section } from '@/components/ui/section';
 import { ApiError, api } from '@/lib/api';
+import { showAction } from '@/lib/server-actions';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -62,7 +62,6 @@ export function XuiCascades({
   const { data, error, isFetching } = useCascades(serverId);
   const op = useAction();
   const [form, setForm] = useState<{ cascade?: CascadeView } | null>(null);
-  const [run, setRun] = useState<{ id: string; title: string } | null>(null);
   const noToken = error instanceof ApiError && error.code === 'no-token';
   const list = data?.cascades ?? [];
   const via = data?.via ?? [];
@@ -92,13 +91,12 @@ export function XuiCascades({
       const r = await api<{ actionId: string }>(`/api/cascades/${c.id}/delete`, {
         method: 'POST',
       });
-      setRun({ id: r.actionId, title: `Удаление каскада через ${c.exitServerName}` });
+      showAction(serverId, { id: r.actionId, title: `Удаление каскада через ${c.exitServerName}` });
     });
   }
 
   return (
     <>
-      {run && <ActionPanel title={run.title} actionId={run.id} onHide={() => setRun(null)} />}
       <Section
         title="Каскад"
         info={
@@ -253,7 +251,7 @@ export function XuiCascades({
                   ? `Каскад через ${form.cascade.exitServerName}`
                   : 'Новый каскад';
                 setForm(null);
-                setRun({ id, title });
+                showAction(serverId, { id, title });
               }}
             />
           )}

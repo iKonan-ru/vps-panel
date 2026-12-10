@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field } from '@/components/ui/field';
+import { ModeCard } from '@/components/ui/mode-card';
 import { Select } from '@/components/ui/select';
 import { api } from '@/lib/api';
 import { dateTime } from '@/lib/format';
@@ -100,21 +101,11 @@ export function SourceCard({
     });
   }
 
-  const radio = (m: SourceMode, label: string) => (
-    <label className="flex items-center gap-2 text-sm">
-      <input
-        type="radio"
-        name="setup-source"
-        checked={mode === m}
-        disabled={off}
-        onChange={() => {
-          setMode(m);
-          go({});
-        }}
-      />
-      {label}
-    </label>
-  );
+  const pick = (m: SourceMode) => {
+    if (m === mode) return;
+    setMode(m);
+    go({});
+  };
 
   const fileButton = (
     <>
@@ -138,10 +129,29 @@ export function SourceCard({
 
   return (
     <Card className="flex flex-col gap-3 p-4">
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
-        {radio('empty', 'Пустой сервер')}
-        {radio('copy', 'Резервная копия этого сервера')}
-        {radio('migrate', 'Перенос с другого сервера')}
+      {/* на телефоне - только названия в ряд: пояснения в три строки заняли бы пол-экрана */}
+      <div className="grid grid-cols-3 gap-2 max-sm:[&>button>span:last-child]:hidden">
+        <ModeCard
+          active={mode === 'empty'}
+          disabled={off}
+          onClick={() => pick('empty')}
+          title="С нуля"
+          text="Сервисы ставятся заново, без данных"
+        />
+        <ModeCard
+          active={mode === 'copy'}
+          disabled={off}
+          onClick={() => pick('copy')}
+          title="Из копии"
+          text="Сервисы и данные из резервной копии этого сервера"
+        />
+        <ModeCard
+          active={mode === 'migrate'}
+          disabled={off}
+          onClick={() => pick('migrate')}
+          title="Перенос"
+          text="Сервисы, данные и клиенты другого сервера"
+        />
       </div>
       {mode === 'copy' && (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">

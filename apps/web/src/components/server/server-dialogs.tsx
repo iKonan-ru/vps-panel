@@ -88,7 +88,12 @@ export function EditServerDialog({
           </Button>
         </div>
       </form>
-      <SshPortSettings serverId={serverId} blocked={save.busy} onBusy={setSshBusy} />
+      <SshPortSettings
+        serverId={serverId}
+        blocked={save.busy}
+        onBusy={setSshBusy}
+        onStarted={onClose}
+      />
     </Dialog>
   );
 }

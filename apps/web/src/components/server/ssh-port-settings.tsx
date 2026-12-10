@@ -1,8 +1,8 @@
-import { ActionOutput } from '@/components/action-output';
 import { SshPortFields, validSshPort } from '@/components/server/ssh-port-fields';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
+import { showAction } from '@/lib/server-actions';
 import { serverLock } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,10 +14,13 @@ export function SshPortSettings({
   serverId,
   blocked,
   onBusy,
+  onStarted,
 }: {
   serverId: string;
   blocked: boolean;
   onBusy: (value: boolean) => void;
+  /** Смена запущена: её ход - в списке на странице сервера, окно можно закрыть. */
+  onStarted: () => void;
 }) {
   const qc = useQueryClient();
   const server = useQuery({
@@ -27,14 +30,11 @@ export function SshPortSettings({
   const [picking, setPicking] = useState(false);
   const [port, setPort] = useState('');
   const [ready, setReady] = useState(false);
-  const [actionId, setActionId] = useState<string | null>(null);
-  const [running, setRunning] = useState(false);
   const op = useAction();
   const disabled =
     blocked ||
     picking ||
     op.busy ||
-    running ||
     server.isFetching ||
     !server.data ||
     server.data.status !== 'online' ||
@@ -66,11 +66,14 @@ export function SshPortSettings({
                 method: 'POST',
                 json: { port: Number(port), externalFirewallReady: ready },
               });
-              setActionId(result.actionId);
-              setRunning(true);
-            } catch (error) {
+              showAction(serverId, {
+                id: result.actionId,
+                title: 'Смена порта SSH',
+                onFinished: () => void qc.invalidateQueries({ queryKey: ['servers'] }),
+              });
+              onStarted();
+            } finally {
               onBusy(false);
-              throw error;
             }
           })
         }
@@ -78,17 +81,6 @@ export function SshPortSettings({
         Изменить порт SSH
       </Button>
       {(op.error || server.error) && <Alert tone="bad">{op.error || server.error?.message}</Alert>}
-      {actionId && (
-        <ActionOutput
-          actionId={actionId}
-          onFinished={() => {
-            void qc.invalidateQueries({ queryKey: ['servers'] }).finally(() => {
-              setRunning(false);
-              onBusy(false);
-            });
-          }}
-        />
-      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { ActionStatusChip } from '@/components/actions-table';
+import { ActionStatusChip } from '@/components/action-output';
 import { MobileActions } from '@/components/mobile-actions';
 import { useServerLabel } from '@/components/server-origin';
 import { Alert } from '@/components/ui/alert';

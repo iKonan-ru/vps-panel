@@ -1,10 +1,13 @@
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
 import { Section } from '@/components/ui/section';
 import { ApiError, api } from '@/lib/api';
 import { cap } from '@/lib/format';
 import { subscribe } from '@/lib/live';
-import { X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useAction } from '@/lib/use-action';
+import { Square, X } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 interface ActionRow {
   id: string;
@@ -14,17 +17,28 @@ interface ActionRow {
   finishedAt: string | null;
 }
 
-/** Живой вывод действия: то, что уже в базе, плюс стрим по websocket. */
-export function ActionOutput({
-  actionId,
-  onFinished,
-  tall,
-}: { actionId: string; onFinished?: (exitCode: number) => void; tall?: boolean }) {
+/** Итог действия: выполняется, успех или ошибка (с кодом - withCode). */
+export function ActionStatusChip({
+  finishedAt,
+  exitCode,
+  withCode,
+}: { finishedAt: string | null; exitCode: number | null; withCode?: boolean }) {
+  if (finishedAt === null)
+    return (
+      <Chip tone="accent" dot pulse>
+        выполняется
+      </Chip>
+    );
+  if (exitCode === 0) return <Chip tone="ok">успех</Chip>;
+  return <Chip tone="bad">{withCode ? `ошибка (код ${exitCode})` : 'ошибка'}</Chip>;
+}
+
+/** Вывод действия: то, что уже в базе, плюс стрим по websocket; done - код завершения. */
+function useActionStream(actionId: string, onFinished: ((exitCode: number) => void) | undefined) {
   const [text, setText] = useState('');
   const [done, setDone] = useState<number | null>(null);
   // вывод не прочитан: действия нет в журнале (404) или ошибка запроса
   const [loadError, setLoadError] = useState<{ missing: boolean; text: string } | null>(null);
-  const box = useRef<HTMLPreElement>(null);
   // колбэк в ref: новая функция при каждом рендере не должна переподписывать поток
   const finished = useRef(onFinished);
   finished.current = onFinished;
@@ -71,7 +85,44 @@ export function ActionOutput({
       un();
     };
   }, [actionId]);
+  return { text, done, loadError };
+}
 
+/**
+ * Ход действия - один вид везде: шапка (название, итог, кнопки), под ней вывод. bare - без своей
+ * карточки (в окне, в ходе настройки); title null - только итог (заголовок у окна).
+ */
+export function ActionCard({
+  actionId,
+  title,
+  onFinished,
+  onHide,
+  cancel,
+  actions,
+  tall,
+  bare,
+  status = true,
+  children,
+}: {
+  actionId: string;
+  title: ReactNode;
+  onFinished?: ((exitCode: number) => void) | undefined;
+  /** Кнопка "Скрыть": действие продолжится, если ещё выполняется. */
+  onHide?: (() => void) | undefined;
+  /** Кнопка "Остановить", пока выполняется. */
+  cancel?: (() => Promise<unknown>) | undefined;
+  /** Свои кнопки справа (перед "Скрыть"). */
+  actions?: ReactNode;
+  tall?: boolean;
+  bare?: boolean;
+  /** Итог в шапке; false - его показывает своя шапка (ход настройки). */
+  status?: boolean;
+  /** Под выводом: итог для человека, переход дальше. */
+  children?: ReactNode;
+}) {
+  const { text, done, loadError } = useActionStream(actionId, onFinished);
+  const stop = useAction();
+  const box = useRef<HTMLPreElement>(null);
   // за концом вывода следим, только пока не прокрутили вверх: иначе каждый кусок сбрасывал бы
   // прокрутку вниз и начало было бы не прочитать
   const follow = useRef(true);
@@ -84,8 +135,39 @@ export function ActionOutput({
     if (follow.current) box.current?.scrollTo({ top: box.current.scrollHeight });
   }, [text]);
 
-  return (
-    <div className="flex flex-col gap-2">
+  const chip = !status ? null : loadError?.missing ? (
+    <Chip>вывод недоступен</Chip>
+  ) : (
+    <ActionStatusChip finishedAt={done === null ? null : 'done'} exitCode={done} withCode />
+  );
+  const buttons = (
+    <>
+      {actions}
+      {cancel && done === null && !loadError?.missing && (
+        <Button
+          size="sm"
+          variant="danger"
+          disabled={stop.busy}
+          onClick={() => void stop.run(cancel)}
+          label="Остановить"
+        >
+          <Square className="size-3.5" />
+        </Button>
+      )}
+      {onHide && (
+        <Button
+          size="sm"
+          onClick={onHide}
+          title={done === null ? 'Действие продолжится' : undefined}
+          label="Скрыть"
+        >
+          <X className="size-3.5" />
+        </Button>
+      )}
+    </>
+  );
+  const body = (
+    <>
       <pre
         ref={box}
         onScroll={onScroll}
@@ -99,16 +181,28 @@ export function ActionOutput({
           <span className="text-[#8b95a3]">Ожидание вывода&hellip;</span>
         )}
       </pre>
-      <div className={done === 0 ? 'text-xs text-ok' : 'text-xs text-muted'}>
-        {done === null
-          ? loadError?.missing
-            ? 'Вывод недоступен'
-            : 'Выполняется\u2026'
-          : done === 0
-            ? 'Завершено успешно'
-            : `Завершено с ошибкой (код ${done})`}
+      {stop.error && <Alert tone="bad">Не удалось остановить: {stop.error}</Alert>}
+      {children}
+    </>
+  );
+  if (bare)
+    return (
+      <div className="flex min-w-0 flex-col gap-3">
+        {(title || chip || actions || cancel || onHide) && (
+          <div className="flex min-h-7.5 flex-wrap items-center gap-2.5">
+            {title && <div className="font-semibold">{title}</div>}
+            {chip}
+            <div className="grow" />
+            {buttons}
+          </div>
+        )}
+        {body}
       </div>
-    </div>
+    );
+  return (
+    <Section title={title} extra={chip} actions={buttons}>
+      <div className="flex flex-col gap-3 p-4">{body}</div>
+    </Section>
   );
 }
 
@@ -174,32 +268,4 @@ function renderAnsi(text: string) {
   }
   push(src.slice(last));
   return out;
-}
-
-/** Секция с выводом запущенного действия и кнопкой "Скрыть". */
-export function ActionPanel({
-  title,
-  actionId,
-  onHide,
-  onFinished,
-}: {
-  title: string;
-  actionId: string;
-  onHide: () => void;
-  onFinished?: (exitCode: number) => void;
-}) {
-  return (
-    <Section
-      title={title}
-      actions={
-        <Button size="sm" onClick={onHide} label="Скрыть">
-          <X className="size-3.5" />
-        </Button>
-      }
-    >
-      <div className="p-4">
-        <ActionOutput actionId={actionId} {...(onFinished ? { onFinished } : {})} />
-      </div>
-    </Section>
-  );
 }

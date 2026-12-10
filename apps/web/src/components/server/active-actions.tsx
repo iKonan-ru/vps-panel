@@ -1,83 +1,45 @@
-import { ActionOutput } from '@/components/action-output';
-import { Button } from '@/components/ui/button';
-import { Chip } from '@/components/ui/chip';
-import { Section } from '@/components/ui/section';
+import { ActionCard } from '@/components/action-output';
 import { actionTitles } from '@/lib/actions';
-import { ago } from '@/lib/format';
+import { finishAction, hideAction, showAction, useShownActions } from '@/lib/server-actions';
 import type { ServerDetail } from '@vps/protocol';
-import { X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 /** Действия, которые запускает панель, а не вкладка: их вывод - здесь, когда бы они ни начались. */
 const SHOWN_ALWAYS = (kind: string) =>
   kind === 'gclients.sync' || kind === 'mtproxyl:host' || kind.startsWith('command:');
 
-/** Действия, которых не показывает своя вкладка: начатые до открытия страницы и панелью. */
-export function ActiveActions({ s }: { s: ServerDetail }) {
+/**
+ * Ход действий сервера - одним списком под вкладками: запущенные с вкладок и из окон страницы
+ * (showAction), начатые до открытия страницы и панелью.
+ */
+export function ServerActions({ s }: { s: ServerDetail }) {
   const openedAt = useRef(Date.now());
-  const [closed, setClosed] = useState<Set<string>>(new Set());
-  // финиш узнаём сами: после него сервер уже не отдаёт действие в activeActions
-  const [finished, setFinished] = useState<Map<string, number>>(new Map());
-  const [seen, setSeen] = useState<Map<string, { kind: string; startedAt: string }>>(new Map());
+  const list = useShownActions(s.id);
 
   const active = s.activeActions;
   useEffect(() => {
-    const before = active.filter(
-      (a) =>
-        a.kind !== 'status.refresh' &&
-        (SHOWN_ALWAYS(a.kind) || new Date(a.startedAt).getTime() < openedAt.current - 1000),
-    );
-    if (before.some((a) => !seen.has(a.id))) {
-      setSeen((m) => {
-        const next = new Map(m);
-        for (const a of before) next.set(a.id, { kind: a.kind, startedAt: a.startedAt });
-        return next;
-      });
+    for (const a of active) {
+      if (a.kind === 'status.refresh') continue;
+      if (SHOWN_ALWAYS(a.kind) || new Date(a.startedAt).getTime() < openedAt.current - 1000)
+        showAction(s.id, {
+          id: a.id,
+          title: actionTitles[a.kind] ?? a.kind.replace('command:', 'Команда '),
+        });
     }
-  }, [active, seen]);
-  const list = [...seen.entries()].filter(([id]) => !closed.has(id));
-  if (list.length === 0) return null;
+  }, [active, s.id]);
 
   return (
     <>
-      {list.map(([id, a]) => {
-        const code = finished.get(id);
-        const title = actionTitles[a.kind] ?? a.kind.replace('command:', 'Команда ');
-        return (
-          <Section
-            key={id}
-            title={title}
-            extra={
-              code === undefined ? (
-                <Chip tone="accent" dot pulse>
-                  выполняется, начато {ago(a.startedAt)}
-                </Chip>
-              ) : code === 0 ? (
-                <Chip tone="ok">завершено</Chip>
-              ) : (
-                <Chip tone="bad">ошибка</Chip>
-              )
-            }
-            actions={
-              <Button
-                size="sm"
-                onClick={() => setClosed((c) => new Set(c).add(id))}
-                title={code === undefined ? 'Действие продолжится' : undefined}
-                label={code === undefined ? 'Скрыть' : 'Закрыть'}
-              >
-                <X className="size-3.5" />
-              </Button>
-            }
-          >
-            <div className="p-4">
-              <ActionOutput
-                actionId={id}
-                onFinished={(c) => setFinished((m) => new Map(m).set(id, c))}
-              />
-            </div>
-          </Section>
-        );
-      })}
+      {list.map((a) => (
+        <ActionCard
+          key={a.id}
+          actionId={a.id}
+          title={a.title}
+          cancel={a.cancel}
+          onFinished={(code) => finishAction(s.id, a.id, code)}
+          onHide={a.holds && a.code === undefined ? undefined : () => hideAction(s.id, a.id)}
+        />
+      ))}
     </>
   );
 }

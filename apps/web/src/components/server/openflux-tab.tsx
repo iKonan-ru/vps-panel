@@ -1,4 +1,3 @@
-import { ActionPanel } from '@/components/action-output';
 import { OwnerLink, useOwners } from '@/components/owner-link';
 import { UninstallBlock } from '@/components/server/uninstall-block';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -16,6 +15,7 @@ import { QrCode } from '@/components/ui/qr-code';
 import { Section } from '@/components/ui/section';
 import { api } from '@/lib/api';
 import { ago } from '@/lib/format';
+import { showAction } from '@/lib/server-actions';
 import { serverLock } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -74,7 +74,6 @@ export function OpenfluxTab({ s }: { s: ServerDetail }) {
     enabled: online,
     refetchInterval: 60_000,
   });
-  const [action, setAction] = useState<{ id: string; title: string } | null>(null);
   const [add, setAdd] = useState(false);
   const [logs, setLogs] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -87,7 +86,7 @@ export function OpenfluxTab({ s }: { s: ServerDetail }) {
   async function call(title: string, json: Record<string, unknown>) {
     await op.run(async () => {
       const r = await exec(json);
-      if (r.actionId) setAction({ id: r.actionId, title });
+      if (r.actionId) showAction(s.id, { id: r.actionId, title });
       await refresh();
     });
   }
@@ -98,9 +97,6 @@ export function OpenfluxTab({ s }: { s: ServerDetail }) {
   return (
     <>
       {op.error && <Alert tone="bad">{op.error}</Alert>}
-      {action && (
-        <ActionPanel title={action.title} actionId={action.id} onHide={() => setAction(null)} />
-      )}
       {data.channels.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-surface px-4 py-3 text-[13px]">
           <span>
@@ -277,7 +273,7 @@ export function OpenfluxTab({ s }: { s: ServerDetail }) {
           onSubmit={async (v) => {
             const r = await exec({ op: 'create', ...v });
             setAdd(false);
-            if (r.actionId) setAction({ id: r.actionId, title: 'OpenFlux: новый канал' });
+            if (r.actionId) showAction(s.id, { id: r.actionId, title: 'OpenFlux: новый канал' });
           }}
         />
       </Dialog>

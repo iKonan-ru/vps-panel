@@ -1,5 +1,4 @@
-import { ActionOutput } from '@/components/action-output';
-import { ActionStatusChip } from '@/components/actions-table';
+import { ActionCard } from '@/components/action-output';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { History } from '@/components/command-run/history';
 import { ParamFields } from '@/components/command-run/param-field';
@@ -25,15 +24,7 @@ import { serverLock, useServer, useServers } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import {
-  AlertTriangle,
-  Check as CheckIcon,
-  ClipboardCheck,
-  Play,
-  Server,
-  Square,
-  X,
-} from 'lucide-react';
+import { AlertTriangle, Check as CheckIcon, ClipboardCheck, Play, Server, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type Tab = 'form' | 'output' | 'history';
@@ -71,7 +62,7 @@ export function CommandRunPage() {
   const [plan, setPlan] = useState<string[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const [checks, setChecks] = useState<Check[] | null>(null);
-  // запуск, проверки и остановка - одно действие страницы: ошибка - в op.error
+  // запуск и проверки - одно действие страницы: ошибка - в op.error
   const op = useAction();
   // идёт именно проверка (значок кнопки "Проверить")
   const [checking, setChecking] = useState(false);
@@ -178,11 +169,6 @@ export function CommandRunPage() {
       });
       void qc.invalidateQueries({ queryKey: ['actions'] });
     });
-  }
-
-  async function cancel() {
-    if (!actionId) return;
-    await op.run(() => commandsApi.cancel(actionId));
   }
 
   if (!cmds || (!cmd && (!retried || cmdsFetching)))
@@ -341,58 +327,40 @@ export function CommandRunPage() {
         </>
       )}
 
-      {tab === 'output' && (
-        <Card className="flex flex-col gap-3 p-4">
-          {!actionId ? (
-            <div className="text-[13px] text-muted">Запусков пока нет</div>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="font-semibold">
-                  {cmd.title}
-                  {runServer ? `: ${runServer.name}` : ''}
-                </div>
-                <ActionStatusChip
-                  finishedAt={finished === null ? null : 'done'}
-                  exitCode={finished}
-                  withCode
-                />
-                <div className="grow" />
-                {finished === null && (
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    disabled={op.busy}
-                    onClick={cancel}
-                    label="Остановить"
-                  >
-                    <Square className="size-3.5" />
-                  </Button>
-                )}
-                {finished !== null && (
-                  <Button size="sm" onClick={() => setTab('form')} label="Запустить ещё раз">
-                    <Play className="size-3.5" />
-                  </Button>
-                )}
+      {tab === 'output' &&
+        (!actionId ? (
+          <Card className="p-4 text-[13px] text-muted">Запусков пока нет</Card>
+        ) : (
+          <ActionCard
+            key={actionId}
+            actionId={actionId}
+            title={`${cmd.title}${runServer ? `: ${runServer.name}` : ''}`}
+            onFinished={setFinished}
+            cancel={() => commandsApi.cancel(actionId)}
+            actions={
+              finished !== null && (
+                <Button size="sm" onClick={() => setTab('form')} label="Запустить ещё раз">
+                  <Play className="size-3.5" />
+                </Button>
+              )
+            }
+            tall
+          >
+            {finished === 0 && cmd.after && <Alert tone="ok">{cmd.after}</Alert>}
+            {finished === 0 && runServer && (
+              <div>
+                <ButtonLink
+                  to="/servers/$id"
+                  params={{ id: runServer.id }}
+                  size="sm"
+                  label="Открыть сервер"
+                >
+                  <Server className="size-3.5" />
+                </ButtonLink>
               </div>
-              <ActionOutput actionId={actionId} onFinished={setFinished} tall />
-              {finished === 0 && cmd.after && <Alert tone="ok">{cmd.after}</Alert>}
-              {finished === 0 && runServer && (
-                <div>
-                  <ButtonLink
-                    to="/servers/$id"
-                    params={{ id: runServer.id }}
-                    size="sm"
-                    label="Открыть сервер"
-                  >
-                    <Server className="size-3.5" />
-                  </ButtonLink>
-                </div>
-              )}
-            </>
-          )}
-        </Card>
-      )}
+            )}
+          </ActionCard>
+        ))}
 
       {tab === 'history' && (
         <History

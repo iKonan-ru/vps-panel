@@ -1,4 +1,3 @@
-import { ActionOutput } from '@/components/action-output';
 import { SshPortFields, validSshPort } from '@/components/server/ssh-port-fields';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -6,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Chip } from '@/components/ui/chip';
 import { Dialog } from '@/components/ui/dialog';
 import { actions } from '@/lib/actions';
+import { showAction } from '@/lib/server-actions';
 import { useAction } from '@/lib/use-action';
 import type { BaselinePlan } from '@vps/protocol';
 import { Check, KeyRound } from 'lucide-react';
@@ -30,7 +30,6 @@ export function BaselineDialog({
   const [plan, setPlan] = useState<BaselinePlan | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
-  const [actionId, setActionId] = useState<string | null>(null);
   const op = useAction();
   const [picking, setPicking] = useState(false);
   const busy = op.busy || picking;
@@ -53,7 +52,6 @@ export function BaselineDialog({
 
   useEffect(() => {
     if (!open) return;
-    setActionId(null);
     loadPlan();
   }, [open, loadPlan]);
 
@@ -73,7 +71,9 @@ export function BaselineDialog({
         [...chosen],
         chosen.has('ssh-port') ? { port: Number(sshPort), externalFirewallReady: true } : undefined,
       );
-      setActionId(r.actionId);
+      // ход - в списке на странице сервера, окно больше не нужно
+      showAction(serverId, { id: r.actionId, title: 'Исправление замечаний' });
+      onClose();
     });
   }
 
@@ -86,14 +86,7 @@ export function BaselineDialog({
   return (
     <Dialog open={open} onClose={onClose} title="Исправление замечаний" wide>
       {(error ?? op.error) && <Alert tone="bad">{error ?? op.error}</Alert>}
-      {actionId ? (
-        <>
-          <ActionOutput actionId={actionId} />
-          <div className="flex justify-end">
-            <Button onClick={onClose}>Закрыть</Button>
-          </div>
-        </>
-      ) : !plan ? (
+      {!plan ? (
         <div className="text-sm text-muted">Проверка сервера&hellip;</div>
       ) : (
         <>

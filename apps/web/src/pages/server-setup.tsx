@@ -11,9 +11,12 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { PageTitle } from '@/components/ui/page-title';
+import { Section } from '@/components/ui/section';
+import { Select } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { api } from '@/lib/api';
 import { isSecretParam, secretsMissing, useCommands, visibleParams } from '@/lib/commands';
-import { dateTime } from '@/lib/format';
+import { plural } from '@/lib/format';
 import { subscribe } from '@/lib/live';
 import { serverLock, useServer } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
@@ -26,8 +29,9 @@ import type {
   SetupPlan,
   SetupProgress,
   SetupStep,
+  SetupStepKind,
 } from '@vps/protocol';
-import { ChevronDown, Play, Server } from 'lucide-react';
+import { ChevronDown, Play, RotateCcw, Server } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 /** Поля команд, которые настройка задаёт сама: экземпляр AWG и поведение при уже стоящем. */
@@ -72,31 +76,33 @@ function StepFields({
     );
   if (step.kind === 'client-host')
     return (
-      <Field
-        label="Имя"
-        htmlFor="setup-client-host"
-        hint={<>A-запись на IP сервера; пусто&nbsp;&mdash; клиенты получат IP</>}
-      >
-        <div className="flex flex-col gap-1.5">
-          <Input
-            id="setup-client-host"
-            value={a.NAME ?? ''}
-            placeholder={step.suggest || 'srv.example.com'}
-            disabled={disabled}
-            onChange={(e) => set('NAME', e.target.value.trim().toLowerCase())}
-          />
-          {step.suggest && !a.NAME && (
-            <Button
-              variant="link"
-              className="w-fit text-xs"
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field
+          label="Имя"
+          htmlFor="setup-client-host"
+          hint={<>A-запись на IP сервера; пусто&nbsp;&mdash; клиенты получат IP</>}
+        >
+          <div className="flex flex-col gap-1.5">
+            <Input
+              id="setup-client-host"
+              value={a.NAME ?? ''}
+              placeholder={step.suggest || 'srv.example.com'}
               disabled={disabled}
-              onClick={() => set('NAME', step.suggest ?? '')}
-            >
-              Подставить {step.suggest}
-            </Button>
-          )}
-        </div>
-      </Field>
+              onChange={(e) => set('NAME', e.target.value.trim().toLowerCase())}
+            />
+            {step.suggest && !a.NAME && (
+              <Button
+                variant="link"
+                className="w-fit text-xs"
+                disabled={disabled}
+                onClick={() => set('NAME', step.suggest ?? '')}
+              >
+                Подставить {step.suggest}
+              </Button>
+            )}
+          </div>
+        </Field>
+      </div>
     );
   if (step.kind === 'inbounds')
     return (
@@ -189,7 +195,7 @@ function StepFields({
 
 /** Что делать с уже стоящим сервисом. */
 const MODE_LABEL: Record<SetupMode, string> = {
-  keep: 'Оставить, данные заменит копия',
+  keep: 'Оставить, данные из копии',
   reinstall: 'Переустановить',
   skip: 'Не трогать',
   remove: '',
@@ -203,45 +209,55 @@ const RETIRE_LABEL: Partial<Record<SetupMode, string>> = {
   keep: 'Оставить в панели, записи клиентов снять',
 };
 
-/** Уже стоящий сервис (контейнер AWG): вместо галочки - выбор, что с ним делать. */
-function ModeChoice({
-  step,
-  disabled,
-  onChange,
-}: {
-  step: SetupStep;
-  disabled: boolean;
-  onChange: (mode: SetupMode) => void;
-}) {
-  const mode = (step.answers?.MODE ?? step.modes?.[0]) as SetupMode;
-  return (
-    <div className="flex flex-col gap-2">
-      <div>
-        <div className="text-sm font-medium">{step.title}</div>
-        {step.note && <div className="text-xs text-muted">{step.note}</div>}
-      </div>
-      <div className="flex flex-col gap-1.5 pl-0.5">
-        {(step.modes ?? []).map((m) => (
-          <label key={m} className="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name={`mode-${step.id}`}
-              checked={mode === m}
-              disabled={disabled}
-              onChange={() => onChange(m)}
-            />
-            {(step.kind === 'retire' ? RETIRE_LABEL[m] : undefined) ?? MODE_LABEL[m]}
-          </label>
-        ))}
-      </div>
-    </div>
-  );
+/** Группы шагов на экране; запуск идёт в порядке плана, группы - только для показа. */
+type Group = 'services' | 'network' | 'data' | 'system';
+const GROUP_OF: Record<SetupStepKind, Group> = {
+  service: 'services',
+  'client-host': 'network',
+  inbounds: 'network',
+  'ssh-port': 'network',
+  wipe: 'data',
+  snapshot: 'data',
+  restore: 'data',
+  migrate: 'data',
+  retire: 'data',
+  key: 'system',
+  baseline: 'system',
+  upgrade: 'system',
+  gclients: 'system',
+  reboot: 'system',
+  reach: 'system',
+};
+const GROUPS: { id: Group; title: string; info?: string }[] = [
+  { id: 'services', title: 'Сервисы' },
+  { id: 'network', title: 'Сеть' },
+  { id: 'data', title: 'Данные', info: 'Копия, очистка и перенос клиентов' },
+  {
+    id: 'system',
+    title: 'Система',
+    info: 'Служебные шаги: обычно их не меняют',
+  },
+];
+
+const scrollToStep = (id: string) =>
+  document.getElementById(`step-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+/** Ссылки на шаги через запятую: по нажатию - прокрутка к шагу. */
+function StepLinks({ steps, onOpen }: { steps: SetupStep[]; onOpen: (id: string) => void }) {
+  return steps.map((x, i) => (
+    <span key={x.id}>
+      {i > 0 && ', '}
+      <button type="button" className="underline underline-offset-2" onClick={() => onOpen(x.id)}>
+        {x.title}
+      </button>
+    </span>
+  ));
 }
 
 /**
- * Настройка сервера в один клик: шаги с ответами (по умолчанию отмечено всё, чего на сервере
- * нет), запуск одним действием, ход по шагам и продолжение с упавшего. С копией - сервисы как на
- * старом сервере, затем её данные.
+ * Настройка сервера в один клик: шаги по группам (по умолчанию отмечено всё, чего на сервере нет),
+ * запуск одним действием из нижней панели, ход по шагам вместо формы и продолжение с упавшего. С
+ * копией - сервисы как на старом сервере, затем её данные.
  */
 export function ServerSetupPage() {
   const { id } = useParams({ strict: false }) as { id: string };
@@ -288,17 +304,28 @@ export function ServerSetupPage() {
     setChecks(null);
   }
   const [expandedSteps, setExpandedSteps] = useState<Set<string>>(new Set());
+  // служебные шаги свёрнуты строкой "включено N из M"
+  const [systemOpen, setSystemOpen] = useState(false);
+  // к форме из хода: поменять параметры после ошибки или настроить заново
+  const [editing, setEditing] = useState(false);
+  // настройка закончилась при открытой странице: её итог показываем и после успеха
+  const [doneHere, setDoneHere] = useState(false);
   const act = useAction();
   const progress = prog.data?.progress ?? null;
   const running = Boolean(progress && !progress.finishedAt);
+  const failedStep = progress?.finishedAt
+    ? progress.steps.find((x) => x.state === 'failed')
+    : undefined;
   // настройка закончилась - план заново: на сервере теперь другое, лишнее выключится
   const doneAt = progress?.finishedAt ?? null;
   const progLoaded = Boolean(prog.data);
   const seenDone = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (!progLoaded) return;
-    if (seenDone.current !== undefined && doneAt && doneAt !== seenDone.current)
+    if (seenDone.current !== undefined && doneAt && doneAt !== seenDone.current) {
       void qc.invalidateQueries({ queryKey: ['setup-plan', id] });
+      setDoneHere(true);
+    }
     seenDone.current = doneAt;
   }, [doneAt, progLoaded, qc, id]);
   const progressAction = progress?.actionId;
@@ -328,6 +355,9 @@ export function ServerSetupPage() {
   const online = s?.status === 'online';
   const lock = s ? serverLock(s) : { busy: true, reason: undefined };
   const busy = picking || !online || lock.busy || act.busy || running || !steps || prog.isFetching;
+  // ход вместо формы: пока идёт, после ошибки и после конца на этой странице
+  const showProgress =
+    Boolean(progress) && (running || (!editing && (Boolean(failedStep) || doneHere)));
 
   const set = (stepId: string, patch: Partial<SetupStep> | ((st: SetupStep) => SetupStep)) =>
     setSteps((list) =>
@@ -359,6 +389,8 @@ export function ServerSetupPage() {
         if (!r.canRun) return;
       }
       await api(`/api/servers/${id}/setup/run`, { method: 'POST', json: body(from) });
+      setEditing(false);
+      setDoneHere(false);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['servers', id], exact: true }),
         qc.invalidateQueries({ queryKey: ['setup-progress', id] }),
@@ -366,17 +398,120 @@ export function ServerSetupPage() {
     });
   }
 
+  // шаг в свёрнутой группе - сначала раскрыть, затем прокрутить
+  const openStep = (stepId: string) => {
+    const st = steps?.find((x) => x.id === stepId);
+    if (st && GROUP_OF[st.kind] === 'system' && !systemOpen) {
+      setSystemOpen(true);
+      requestAnimationFrame(() => scrollToStep(stepId));
+    } else scrollToStep(stepId);
+  };
+
   // шаги с непройденными проверками - по порядку на странице, ссылками к ним
   const failedSteps = (steps ?? []).filter((st) =>
     checks?.some((c) => c.step === st.id && c.level === 'fail'),
   );
-  const missingPasswords = (steps ?? []).some((st) => {
+  const noPasswords = (steps ?? []).filter((st) => {
     if (!st.enabled || st.kind !== 'service' || st.fromBackup || st.id.startsWith('awg-extra'))
       return false;
     if (st.modes && st.answers?.MODE !== 'reinstall') return false;
     const c = cmds.data?.find((x) => x.id === st.command);
     return secretsMissing(c?.params ?? [], st.answers ?? {});
   });
+  const missingPasswords = noPasswords.length > 0;
+  const enabled = (steps ?? []).filter((x) => x.enabled);
+  const services = enabled.filter((x) => x.kind === 'service').length;
+
+  /** Строка шага: название и пояснение, справа - включение или выбор для уже стоящего. */
+  function stepRow(st: SetupStep) {
+    const retire = st.kind === 'retire';
+    const mode = (st.answers?.MODE ?? st.modes?.[0]) as SetupMode | undefined;
+    const modeSelect = st.modes && (
+      <Select
+        size="sm"
+        aria-label={st.title}
+        value={mode}
+        disabled={busy}
+        className={retire ? 'w-full sm:max-w-sm' : 'w-44 shrink-0'}
+        onChange={(e) => {
+          const m = e.target.value as SetupMode;
+          set(st.id, (x) => ({
+            ...x,
+            enabled: m !== 'skip',
+            answers: { ...(x.answers ?? {}), MODE: m },
+          }));
+        }}
+      >
+        {st.modes.map((m) => (
+          <option key={m} value={m}>
+            {(retire ? RETIRE_LABEL[m] : undefined) ?? MODE_LABEL[m]}
+          </option>
+        ))}
+      </Select>
+    );
+    const stepChecks = checks?.filter((c) => c.step === st.id) ?? [];
+    const withFields =
+      st.enabled &&
+      ['service', 'inbounds', 'client-host', 'ssh-port'].includes(st.kind) &&
+      !st.id.startsWith('awg-remove:') &&
+      (!st.modes || st.answers?.MODE === 'reinstall');
+    return (
+      <div key={st.id} id={`step-${st.id}`} className="flex scroll-mt-20 flex-col gap-3 px-4 py-3">
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 grow">
+            <div className={st.enabled ? 'text-sm font-medium' : 'text-sm font-medium text-muted'}>
+              {st.title}
+            </div>
+            {st.note && <div className="text-xs text-muted">{st.note}</div>}
+          </div>
+          {st.modes ? (
+            !retire && modeSelect
+          ) : (
+            <Switch
+              label={st.title}
+              checked={st.enabled}
+              disabled={busy || Boolean(st.locked)}
+              onChange={() => set(st.id, { enabled: !st.enabled })}
+            />
+          )}
+        </div>
+        {retire && modeSelect}
+        {withFields && (
+          <StepFields
+            onBusy={setPicking}
+            serverId={id}
+            canPickPort={Boolean(s?.services.some((x) => x.kind === 'xui'))}
+            step={st}
+            cmd={cmds.data?.find((c) => c.id === st.command)}
+            disabled={busy}
+            expanded={expandedSteps.has(st.id)}
+            toggle={() =>
+              setExpandedSteps((o) => {
+                const n = new Set(o);
+                if (n.has(st.id)) n.delete(st.id);
+                else n.add(st.id);
+                return n;
+              })
+            }
+            set={(name, value) =>
+              set(st.id, (x) => ({
+                ...x,
+                answers: { ...(x.answers ?? {}), [name]: value },
+              }))
+            }
+          />
+        )}
+        {stepChecks.map((c, i) => (
+          <div
+            key={`${c.text}-${i}`}
+            className={c.level === 'fail' ? 'text-xs text-bad' : 'text-xs text-warn'}
+          >
+            {c.text}
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -400,155 +535,135 @@ export function ServerSetupPage() {
           <Server className="size-3.5" />
         </ButtonLink>
       </div>
-      <SourceCard
-        serverId={id}
-        q={q}
-        installed={plan.data?.installed}
-        disabled={!online || lock.busy || running || act.busy}
-      />
-      {plan.data?.migrate ? (
-        <Alert>
-          Перенос с сервера <b>{plan.data.migrate.name}</b>
-          {plan.data.backup?.id
-            ? ` из копии от ${dateTime(plan.data.backup.createdAt)}`
-            : ' со свежей копией'}
-          : сервисы&nbsp;&mdash; как на нём, затем данные копии и его клиенты
-        </Alert>
-      ) : (
-        plan.data?.backup && (
-          <Alert>
-            Восстановление копии от {dateTime(plan.data.backup.createdAt)}: сервисы&nbsp;&mdash; как
-            были, затем данные из копии
-          </Alert>
-        )
-      )}
       {!online && s && <Alert tone="bad">Сервер не в сети</Alert>}
       {plan.error && <Alert tone="bad">{plan.error.message}</Alert>}
       {act.error && <Alert tone="bad">{act.error}</Alert>}
 
-      {progress && (
+      {showProgress && progress ? (
         <ProgressCard
           serverId={id}
           progress={progress}
           disabled={busy || missingPasswords}
           title={missingPasswords ? 'Не заполнены пароли' : lock.reason}
           onContinue={start}
+          onEdit={() => setEditing(true)}
         />
-      )}
-
-      {!steps ? (
-        <Card className="p-8 text-[13px] text-muted">
-          Опрос сервера: что уже сделано, а что нужно&hellip;
-        </Card>
       ) : (
-        <Card className="flex flex-col divide-y divide-border">
-          {steps.map((st) => (
-            <div
-              key={st.id}
-              id={`step-${st.id}`}
-              className="flex scroll-mt-20 flex-col gap-3 px-4 py-3"
-            >
-              {st.modes ? (
-                <ModeChoice
-                  step={st}
-                  disabled={busy}
-                  onChange={(mode) =>
-                    set(st.id, (x) => ({
-                      ...x,
-                      enabled: mode !== 'skip',
-                      answers: { ...(x.answers ?? {}), MODE: mode },
-                    }))
+        <>
+          <SourceCard
+            serverId={id}
+            q={q}
+            installed={plan.data?.installed}
+            disabled={!online || lock.busy || running || act.busy}
+          />
+          {!steps ? (
+            <Card className="p-8 text-[13px] text-muted">
+              Опрос сервера: что уже сделано, а что нужно&hellip;
+            </Card>
+          ) : (
+            GROUPS.map((g) => {
+              const list = steps.filter((st) => GROUP_OF[st.kind] === g.id);
+              if (list.length === 0) return null;
+              const on = list.filter((x) => x.enabled).length;
+              const folded = g.id === 'system' && !systemOpen;
+              return (
+                <Section
+                  key={g.id}
+                  title={g.title}
+                  info={g.info}
+                  extra={
+                    <span className="text-xs text-muted">
+                      включено {on} из {list.length}
+                    </span>
                   }
-                />
-              ) : (
-                <Checkbox
-                  label={<span className="font-medium">{st.title}</span>}
-                  hint={st.note}
-                  checked={st.enabled}
-                  disabled={busy || st.locked}
-                  onChange={(e) => set(st.id, { enabled: e.target.checked })}
-                />
-              )}
-              {st.enabled &&
-                ['service', 'inbounds', 'client-host', 'ssh-port'].includes(st.kind) &&
-                !st.id.startsWith('awg-remove:') &&
-                (!st.modes || st.answers?.MODE === 'reinstall') && (
-                  <div className="pl-6.5">
-                    <StepFields
-                      onBusy={setPicking}
-                      serverId={id}
-                      canPickPort={Boolean(s?.services.some((x) => x.kind === 'xui'))}
-                      step={st}
-                      cmd={cmds.data?.find((c) => c.id === st.command)}
-                      disabled={busy}
-                      expanded={expandedSteps.has(st.id)}
-                      toggle={() =>
-                        setExpandedSteps((o) => {
-                          const n = new Set(o);
-                          if (n.has(st.id)) n.delete(st.id);
-                          else n.add(st.id);
-                          return n;
-                        })
-                      }
-                      set={(name, value) =>
-                        set(st.id, (x) => ({
-                          ...x,
-                          answers: { ...(x.answers ?? {}), [name]: value },
-                        }))
-                      }
-                    />
+                  actions={
+                    g.id === 'system' && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setSystemOpen((x) => !x)}
+                        label={systemOpen ? 'Свернуть' : 'Показать'}
+                        short={systemOpen ? 'Свернуть' : 'Показать'}
+                      >
+                        <ChevronDown className={systemOpen ? 'size-3.5 rotate-180' : 'size-3.5'} />
+                      </Button>
+                    )
+                  }
+                >
+                  {!folded && (
+                    <div className="flex flex-col divide-y divide-border">{list.map(stepRow)}</div>
+                  )}
+                </Section>
+              );
+            })
+          )}
+
+          {/* запуск - всегда на экране: что будет сделано или чего не хватает; отступ от нижней
+              полосы телефона уже в паддинге блока прокрутки */}
+          <div className="sticky bottom-0 z-10">
+            <Card className="glass flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 shadow-lg">
+              <div className="flex min-w-0 grow basis-60 flex-col gap-0.5 text-[13px]">
+                {failedSteps.length > 0 && (
+                  <div className="text-bad">
+                    Не пройдены проверки: <StepLinks steps={failedSteps} onOpen={openStep} />
                   </div>
                 )}
-              {checks
-                ?.filter((c) => c.step === st.id)
-                .map((c, i) => (
-                  <div
-                    key={`${c.text}-${i}`}
-                    className={
-                      c.level === 'fail' ? 'pl-6.5 text-xs text-bad' : 'pl-6.5 text-xs text-warn'
-                    }
-                  >
-                    {c.text}
+                {missingPasswords && (
+                  <div className="text-bad">
+                    Не заполнены пароли: <StepLinks steps={noPasswords} onOpen={openStep} />
                   </div>
-                ))}
-            </div>
-          ))}
-        </Card>
+                )}
+                {failedStep && (
+                  <div className="text-muted">
+                    Прошлая настройка остановилась на шаге &laquo;{failedStep.title}&raquo;{' '}
+                    <button
+                      type="button"
+                      className="text-accent underline-offset-2 hover:underline"
+                      onClick={() => setEditing(false)}
+                    >
+                      ход настройки
+                    </button>
+                  </div>
+                )}
+                {failedSteps.length === 0 && !missingPasswords && (
+                  <div className="text-muted">
+                    {steps
+                      ? enabled.length === 0
+                        ? 'Ничего не выбрано'
+                        : `${services} ${plural(services, 'сервис', 'сервиса', 'сервисов')}, всего ${enabled.length} ${plural(enabled.length, 'шаг', 'шага', 'шагов')}`
+                      : '\u00a0'}
+                  </div>
+                )}
+              </div>
+              {/* на телефоне кнопки - во всю ширину под текстом */}
+              <div className="flex gap-2 max-sm:w-full">
+                <Button
+                  className="max-sm:flex-1"
+                  variant={progress && failedStep ? 'default' : 'primary'}
+                  disabled={busy || missingPasswords || enabled.length === 0}
+                  title={lock.reason}
+                  onClick={() => start()}
+                >
+                  <Play className="size-4" />
+                  {progress && failedStep ? 'С начала' : 'Настроить'}
+                </Button>
+                {progress && failedStep && (
+                  <Button
+                    className="max-sm:flex-1"
+                    variant="primary"
+                    disabled={busy || missingPasswords}
+                    title={lock.reason ?? `Продолжить с шага \u00ab${failedStep.title}\u00bb`}
+                    onClick={() => start(failedStep.id)}
+                  >
+                    <RotateCcw className="size-4" />
+                    Продолжить
+                  </Button>
+                )}
+              </div>
+            </Card>
+          </div>
+        </>
       )}
-
-      {failedSteps.length > 0 && (
-        <Alert tone="bad">
-          <span>Не пройдены проверки: </span>
-          {failedSteps.map((x, i) => (
-            <span key={x.id}>
-              {i > 0 && ', '}
-              <button
-                type="button"
-                className="underline underline-offset-2"
-                onClick={() =>
-                  document
-                    .getElementById(`step-${x.id}`)
-                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                }
-              >
-                {x.title}
-              </button>
-            </span>
-          ))}
-        </Alert>
-      )}
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        {missingPasswords && <span className="text-xs text-muted">Не заполнены пароли</span>}
-        <Button
-          variant="primary"
-          disabled={busy || missingPasswords || !(steps ?? []).some((x) => x.enabled)}
-          title={lock.reason}
-          onClick={() => start()}
-        >
-          <Play className="size-4" />
-          Настроить
-        </Button>
-      </div>
     </>
   );
 }

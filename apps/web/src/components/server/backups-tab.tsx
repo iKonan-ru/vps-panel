@@ -1,4 +1,3 @@
-import { ActionPanel } from '@/components/action-output';
 import { CreateDialog, RestoreDialog } from '@/components/server/backups-dialogs';
 import { backupsApi } from '@/components/server/backups-model';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -13,6 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { TBody, THead, Table } from '@/components/ui/table';
 import { api } from '@/lib/api';
 import { ago, bytes, dateTime } from '@/lib/format';
+import { showAction } from '@/lib/server-actions';
 import { serverLock } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -45,7 +45,6 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
   });
   const passwordSet = pb?.passwordSet ?? false;
   const op = useAction();
-  const [action, setAction] = useState<{ id: string; title: string } | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [restore, setRestore] = useState<BackupInfo | null>(null);
 
@@ -135,9 +134,6 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
   return (
     <>
       {op.error && <Alert tone="bad">{op.error}</Alert>}
-      {action && (
-        <ActionPanel title={action.title} actionId={action.id} onHide={() => setAction(null)} />
-      )}
       <Section
         title={
           <span className="inline-flex items-center gap-2">
@@ -223,7 +219,7 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
         onClose={() => setCreateOpen(false)}
         onStarted={(id) => {
           setCreateOpen(false);
-          setAction({ id, title: 'Создание резервной копии' });
+          showAction(s.id, { id, title: 'Создание резервной копии' });
         }}
       />
       {/* окно монтируется при открытии: каждое открытие - с чистой формой, без прошлой ошибки */}
@@ -235,7 +231,7 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
             onClose={() => setRestore(null)}
             onStarted={(id, title) => {
               setRestore(null);
-              setAction({ id, title });
+              showAction(s.id, { id, title });
             }}
           />
         )}

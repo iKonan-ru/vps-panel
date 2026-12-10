@@ -1,4 +1,3 @@
-import { ActionPanel } from '@/components/action-output';
 import { OnlineOnly } from '@/components/online-only';
 import { useOwners } from '@/components/owner-link';
 import { MetricCard } from '@/components/server/metric-card';
@@ -27,6 +26,7 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { ago, bytes, uptime } from '@/lib/format';
 import { reachLevel, reachTone } from '@/lib/reach';
+import { showAction } from '@/lib/server-actions';
 import { serverLock } from '@/lib/servers';
 import { useUpdatesCheck } from '@/lib/service-update';
 import { useAction } from '@/lib/use-action';
@@ -62,12 +62,6 @@ export function MtproxylTab({ s }: { s: ServerDetail }) {
     enabled: online,
     staleTime: 20_000,
   });
-  // inVersions - вывод внутри блока "Версии" (обновления и движок), иначе - сверху вкладки
-  const [action, setAction] = useState<{
-    id: string;
-    title: string;
-    inVersions?: boolean;
-  } | null>(null);
   const op = useAction();
   const [openLabel, setOpenLabel] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -96,16 +90,11 @@ export function MtproxylTab({ s }: { s: ServerDetail }) {
   const versionsBusy = updates.checking || versions.isFetching;
 
   /** Короткая операция: результат сразу; длинная: блок с выводом, обновление по завершении. */
-  async function run(
-    title: string,
-    name: string,
-    args: Record<string, string> = {},
-    inVersions = false,
-  ) {
+  async function run(title: string, name: string, args: Record<string, string> = {}) {
     let r = null as Awaited<ReturnType<typeof mtApi.exec>> | null;
     const ok = await op.run(async () => {
       r = await mtApi.exec(s.id, name, args);
-      if (r.actionId) setAction({ id: r.actionId, title, inVersions });
+      if (r.actionId) showAction(s.id, { id: r.actionId, title: title || 'MTProxyL' });
       else await refresh();
     });
     return ok ? r : null;
@@ -123,14 +112,14 @@ export function MtproxylTab({ s }: { s: ServerDetail }) {
     });
     if (!ok) return;
     setEngineOpen(false);
-    await run(`Движок MTProxyL: версия ${tag}`, 'engine.update', { version: tag }, true);
+    await run(`Движок MTProxyL: версия ${tag}`, 'engine.update', { version: tag });
   }
 
   function updateComponent(kind: MtVersionKind, latest: string) {
-    if (kind === 'mtproxyl') return run(`Обновление MTProxyL до ${latest}`, 'update', {}, true);
+    if (kind === 'mtproxyl') return run(`Обновление MTProxyL до ${latest}`, 'update');
     // веб-панель - до последнего релиза сразу, без подтверждения: установщик берёт настройки из
     // её конфига, прокси и пользователи не затрагиваются
-    return run('Обновление панели MTProxyL', 'panel.update', {}, true);
+    return run('Обновление панели MTProxyL', 'panel.update');
   }
 
   function toggleUser(u: MtUser) {
@@ -179,9 +168,6 @@ export function MtproxylTab({ s }: { s: ServerDetail }) {
           {e}
         </Alert>
       ))}
-      {action && !action.inVersions && (
-        <ActionPanel title={action.title} actionId={action.id} onHide={() => setAction(null)} />
-      )}
 
       {/* как в "Обзоре": на мобиле по две в ряд */}
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-5">
@@ -400,8 +386,6 @@ export function MtproxylTab({ s }: { s: ServerDetail }) {
         reason={lock.reason}
         onCheck={() => void updates.check()}
         onUpdate={(kind, latest) => void updateComponent(kind, latest)}
-        action={action?.inVersions ? action : null}
-        onHideAction={() => setAction(null)}
       >
         {/* движок - не обновление: версия меняется по желанию; у mtdd сборка видна в окне версий */}
         <div className="flex items-center gap-3 px-4 py-3">

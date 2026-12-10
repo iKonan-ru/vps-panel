@@ -1,4 +1,4 @@
-import { ActionPanel } from '@/components/action-output';
+import { ActionCard } from '@/components/action-output';
 import { ServerOrigin } from '@/components/server-origin';
 import { useServerLabel } from '@/components/server-origin';
 import { Alert } from '@/components/ui/alert';
@@ -400,7 +400,7 @@ export function LogsSettings() {
         </div>
       </Section>
       {act && (
-        <ActionPanel
+        <ActionCard
           title={act.title}
           actionId={act.id}
           onHide={() => setAct(null)}

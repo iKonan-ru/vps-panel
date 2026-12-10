@@ -1,4 +1,3 @@
-import { ActionPanel } from '@/components/action-output';
 import { useCascades } from '@/components/server/xui-cascades';
 import { EditInboundForm } from '@/components/server/xui-edit-inbound';
 import { NewInboundsForm } from '@/components/server/xui-new-inbounds';
@@ -11,6 +10,7 @@ import { Section } from '@/components/ui/section';
 import { Switch } from '@/components/ui/switch';
 import { ApiError, api } from '@/lib/api';
 import { bytes, dateFull } from '@/lib/format';
+import { showAction } from '@/lib/server-actions';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { XuiInboundRow } from '@vps/protocol';
@@ -54,7 +54,6 @@ export function XuiInbounds({
   const [edit, setEdit] = useState<XuiInboundRow | null>(null);
   const op = useAction();
   const [adding, setAdding] = useState(false);
-  const [run, setRun] = useState<{ id: string; title: string } | null>(null);
   const noToken = error instanceof ApiError && error.code === 'no-token';
 
   /** Включение и выключение из строки; остальное - окно правки. */
@@ -96,7 +95,6 @@ export function XuiInbounds({
   const locked = disabled || op.busy || isFetching;
   return (
     <>
-      {run && <ActionPanel title={run.title} actionId={run.id} onHide={() => setRun(null)} />}
       <Section
         title="Inbound"
         info={
@@ -262,7 +260,7 @@ export function XuiInbounds({
               onCancel={() => setEdit(null)}
               onStarted={(id) => {
                 setEdit(null);
-                setRun({ id, title: `Inbound ${edit.remark || `#${edit.id}`}` });
+                showAction(serverId, { id, title: `Inbound ${edit.remark || `#${edit.id}`}` });
               }}
             />
           )}
@@ -275,7 +273,7 @@ export function XuiInbounds({
               onCancel={() => setAdding(false)}
               onStarted={(id) => {
                 setAdding(false);
-                setRun({ id, title: 'Новые соединения VLESS' });
+                showAction(serverId, { id, title: 'Новые соединения VLESS' });
               }}
             />
           )}

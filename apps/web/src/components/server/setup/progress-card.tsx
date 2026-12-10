@@ -1,26 +1,35 @@
-import { ActionOutput } from '@/components/action-output';
+import { ActionCard } from '@/components/action-output';
 import { Button, ButtonLink } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
+import { Section } from '@/components/ui/section';
+import { cn } from '@/lib/cn';
 import { dateTime } from '@/lib/format';
 import type { SetupProgress, SetupStepState } from '@vps/protocol';
-import { ArrowRight, ChevronDown, RotateCcw } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  Circle,
+  CircleCheck,
+  CircleMinus,
+  CircleX,
+  LoaderCircle,
+  Pencil,
+  RotateCcw,
+} from 'lucide-react';
 import { useState } from 'react';
 
-const STATE: Record<
-  SetupStepState,
-  { text: string; tone: 'ok' | 'warn' | 'bad' | 'muted' | 'accent' }
-> = {
-  pending: { text: 'ждёт', tone: 'muted' },
-  running: { text: 'выполняется', tone: 'accent' },
-  done: { text: 'готово', tone: 'ok' },
-  skipped: { text: 'пропущен', tone: 'muted' },
-  failed: { text: 'ошибка', tone: 'bad' },
+/** Значок состояния шага: все одной ширины, названия шагов - на одной линии. */
+const ICON: Record<SetupStepState, { icon: typeof Circle; className: string; label: string }> = {
+  pending: { icon: Circle, className: 'text-muted/60', label: 'ждёт' },
+  running: { icon: LoaderCircle, className: 'animate-spin text-accent', label: 'выполняется' },
+  done: { icon: CircleCheck, className: 'text-ok', label: 'готово' },
+  skipped: { icon: CircleMinus, className: 'text-muted', label: 'пропущен' },
+  failed: { icon: CircleX, className: 'text-bad', label: 'ошибка' },
 };
 
 /**
- * Ход последней настройки: итог (выполняется, завершена, остановилась на ошибке), шаги, вывод,
- * продолжение с упавшего шага и переход к серверу после успешной.
+ * Ход последней настройки вместо формы: итог, шаги, вывод. Остановилась на ошибке - продолжить с
+ * упавшего шага или вернуться к параметрам; завершена - к серверу или настроить заново.
  */
 export function ProgressCard({
   serverId,
@@ -28,6 +37,7 @@ export function ProgressCard({
   disabled,
   title,
   onContinue,
+  onEdit,
 }: {
   serverId: string;
   progress: SetupProgress;
@@ -36,93 +46,110 @@ export function ProgressCard({
   /** Почему нельзя; иначе подсказка кнопки - с какого шага. */
   title: string | undefined;
   onContinue: (fromStep: string) => void;
+  /** К форме: поменять параметры (после ошибки) или настроить заново. */
+  onEdit: () => void;
 }) {
   const [showOutput, setShowOutput] = useState(false);
   const running = !progress.finishedAt;
   const failed = progress.finishedAt ? progress.steps.find((x) => x.state === 'failed') : undefined;
+  const done = progress.steps.filter((x) => x.state === 'done').length;
   return (
-    <Card className="flex flex-col gap-3 p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="font-semibold">
-          {running
-            ? 'Настройка выполняется'
-            : failed
-              ? 'Настройка остановилась на ошибке'
-              : 'Настройка завершена'}
-        </div>
-        {running ? (
-          <Chip tone="accent" dot pulse>
-            выполняется
-          </Chip>
-        ) : failed ? (
-          <Chip tone="bad">ошибка</Chip>
-        ) : (
-          <Chip tone="ok">готово</Chip>
-        )}
-        <span className="text-xs text-muted">
-          {progress.finishedAt ? (
-            <>
-              {dateTime(progress.startedAt)}&nbsp;&ndash; {dateTime(progress.finishedAt)}
-            </>
-          ) : (
-            `с ${dateTime(progress.startedAt)}`
-          )}
-        </span>
-        <div className="grow" />
-        {progress.finishedAt && !failed && (
-          <ButtonLink to="/servers/$id" params={{ id: serverId }} size="sm" variant="primary">
-            Перейти к серверу
-            <ArrowRight className="size-3.5" />
-          </ButtonLink>
-        )}
-        {failed && (
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={disabled}
-            title={title ?? `Продолжить с шага \u00ab${failed.title}\u00bb`}
-            onClick={() => onContinue(failed.id)}
-          >
-            <RotateCcw className="size-3.5" />
-            {/* на узком экране название шага не помещается: упавший шаг виден в списке */}
-            Продолжить
-            <span className="max-sm:hidden">с шага &laquo;{failed.title}&raquo;</span>
-          </Button>
-        )}
-      </div>
-      <div className="flex flex-col gap-1.5 text-[13px]">
-        {progress.steps.map((x) => (
-          <div key={x.id} className="flex items-start gap-2">
-            <Chip
-              tone={STATE[x.state].tone}
-              dot={x.state === 'running'}
-              pulse={x.state === 'running'}
-            >
-              {STATE[x.state].text}
+    <Section
+      title="Ход настройки"
+      extraBelow
+      extra={
+        <>
+          {running ? (
+            <Chip tone="accent" dot pulse>
+              выполняется
             </Chip>
-            <div className="min-w-0">
-              <div>{x.title}</div>
-              {x.note && (
-                <div className={x.state === 'failed' ? 'text-xs text-bad' : 'text-xs text-muted'}>
-                  {x.note}
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
+          ) : failed ? (
+            <Chip tone="bad">ошибка</Chip>
+          ) : (
+            <Chip tone="ok">готово</Chip>
+          )}
+          <span className="text-xs text-muted">
+            {progress.finishedAt ? (
+              <>
+                {dateTime(progress.startedAt)}&nbsp;&ndash; {dateTime(progress.finishedAt)}
+              </>
+            ) : (
+              `с ${dateTime(progress.startedAt)}, шагов готово ${done} из ${progress.steps.length}`
+            )}
+          </span>
+        </>
+      }
+      actions={
+        running ? null : failed ? (
+          <>
+            <Button size="sm" onClick={onEdit} label="Изменить параметры" short="Параметры">
+              <Pencil className="size-3.5" />
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={disabled}
+              title={title ?? `Продолжить с шага \u00ab${failed.title}\u00bb`}
+              onClick={() => onContinue(failed.id)}
+              label="Продолжить"
+              short="Продолжить"
+            >
+              <RotateCcw className="size-3.5" />
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button size="sm" onClick={onEdit} label="Настроить заново" short="Заново">
+              <RotateCcw className="size-3.5" />
+            </Button>
+            <ButtonLink to="/servers/$id" params={{ id: serverId }} size="sm" variant="primary">
+              К серверу
+              <ArrowRight className="size-3.5" />
+            </ButtonLink>
+          </>
+        )
+      }
+    >
+      <ol className="flex flex-col gap-2 px-4 py-3 text-[13px]">
+        {progress.steps.map((x) => {
+          const st = ICON[x.state];
+          const Icon = st.icon;
+          return (
+            <li key={x.id} className="flex items-start gap-2.5">
+              <Icon className={cn('mt-px size-4 shrink-0', st.className)} aria-label={st.label} />
+              <div className="min-w-0">
+                <span
+                  className={x.state === 'pending' || x.state === 'skipped' ? 'text-muted' : ''}
+                >
+                  {x.title}
+                </span>
+                {x.state === 'skipped' && (
+                  <span className="text-xs text-muted"> &middot; пропущен</span>
+                )}
+                {x.note && (
+                  <div className={x.state === 'failed' ? 'text-xs text-bad' : 'text-xs text-muted'}>
+                    {x.note}
+                  </div>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="border-t border-border px-4 py-3">
+        {running || showOutput ? (
+          <ActionCard bare status={false} title={null} actionId={progress.actionId} />
+        ) : (
+          <button
+            type="button"
+            className="inline-flex w-fit items-center gap-1 text-xs text-accent"
+            onClick={() => setShowOutput(true)}
+          >
+            <ChevronDown className="size-3.5" />
+            Показать вывод
+          </button>
+        )}
       </div>
-      {running || showOutput ? (
-        <ActionOutput actionId={progress.actionId} />
-      ) : (
-        <button
-          type="button"
-          className="inline-flex w-fit items-center gap-1 text-xs text-accent"
-          onClick={() => setShowOutput(true)}
-        >
-          <ChevronDown className="size-3.5" />
-          Показать вывод
-        </button>
-      )}
-    </Card>
+    </Section>
   );
 }

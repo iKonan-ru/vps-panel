@@ -1,4 +1,3 @@
-import { ActionPanel } from '@/components/action-output';
 import { MetricCard } from '@/components/server/metric-card';
 import { UninstallBlock } from '@/components/server/uninstall-block';
 import { type Versions, VersionsSection } from '@/components/server/versions-section';
@@ -17,6 +16,7 @@ import { LoadState, Placeholder } from '@/components/ui/placeholder';
 import { ApiError, api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { uptime } from '@/lib/format';
+import { showAction } from '@/lib/server-actions';
 import { serverLock } from '@/lib/servers';
 import { startServiceUpdate, useUpdatesCheck } from '@/lib/service-update';
 import { useAction } from '@/lib/use-action';
@@ -74,12 +74,6 @@ export function XuiTab({ s }: { s: ServerDetail }) {
   const updates = useUpdatesCheck(s.id);
   // проверка версий идёт - обновлять нельзя (решение по старым данным)
   const versionsBusy = updates.checking || versions.isFetching;
-  // inVersions - вывод в блоке "Версии" (обновление), иначе - сверху вкладки
-  const [action, setAction] = useState<{
-    id: string;
-    title: string;
-    inVersions?: boolean;
-  } | null>(null);
   const [showLog, setShowLog] = useState(false);
   const op = useAction();
   // выпуск токена занятостью сервера не блокируется
@@ -94,16 +88,16 @@ export function XuiTab({ s }: { s: ServerDetail }) {
       qc.invalidateQueries({ queryKey: ['servers'] }),
     ]);
 
-  async function start(title: string, fn: () => Promise<{ actionId: string }>, update = false) {
+  async function start(title: string, fn: () => Promise<{ actionId: string }>) {
     await op.run(async () => {
       const r = await fn();
-      setAction({ id: r.actionId, title, inVersions: update });
+      showAction(s.id, { id: r.actionId, title });
     });
   }
 
   function updateComponent(kind: XuiVersionKind, latest: string) {
     const title = `Обновление ${kind === 'xui' ? '3X-UI' : 'Xray'} до ${latest}`;
-    return start(title, () => startServiceUpdate[kind](s.id), true);
+    return start(title, () => startServiceUpdate[kind](s.id));
   }
 
   async function issueToken() {
@@ -140,9 +134,6 @@ export function XuiTab({ s }: { s: ServerDetail }) {
           {e}
         </Alert>
       ))}
-      {action && !action.inVersions && (
-        <ActionPanel title={action.title} actionId={action.id} onHide={() => setAction(null)} />
-      )}
 
       {/* как в "Обзоре": на мобиле по две в ряд */}
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
@@ -322,8 +313,6 @@ export function XuiTab({ s }: { s: ServerDetail }) {
         reason={lock.reason}
         onCheck={() => void updates.check()}
         onUpdate={(kind, latest) => void updateComponent(kind, latest)}
-        action={action?.inVersions ? action : null}
-        onHideAction={() => setAction(null)}
       />
 
       <SettingsForm

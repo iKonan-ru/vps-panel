@@ -1,4 +1,4 @@
-import { ActionStatusChip } from '@/components/actions-table';
+import { ActionStatusChip } from '@/components/action-output';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Pager, usePaged } from '@/components/ui/pager';

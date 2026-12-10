@@ -1,11 +1,10 @@
-import { ActionOutput } from '@/components/action-output';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Section } from '@/components/ui/section';
 import { cn } from '@/lib/cn';
 import { ago } from '@/lib/format';
 import type { ComponentVersion } from '@vps/protocol';
-import { Download, RefreshCw, X } from 'lucide-react';
+import { Download, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export type Versions<K extends string> = Partial<Record<K, ComponentVersion>>;
@@ -19,8 +18,6 @@ export function VersionsSection<K extends string>({
   reason,
   onCheck,
   onUpdate,
-  action,
-  onHideAction,
   children,
 }: {
   /** current - живая версия с сервера, точнее проверки. */
@@ -31,9 +28,6 @@ export function VersionsSection<K extends string>({
   reason: string | undefined;
   onCheck: () => void;
   onUpdate: (kind: K, latest: string) => void;
-  /** Идущее или законченное обновление: вывод - в блоке, как в "Обзоре". */
-  action: { id: string; title: string } | null;
-  onHideAction: () => void;
   children?: ReactNode;
 }) {
   const checkedAt = rows
@@ -57,18 +51,6 @@ export function VersionsSection<K extends string>({
         </Button>
       }
     >
-      {action && (
-        <div className="flex flex-col gap-2 border-b border-border p-4">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            {action.title}
-            <div className="grow" />
-            <Button size="sm" variant="ghost" onClick={onHideAction} label="Скрыть">
-              <X className="size-3.5" />
-            </Button>
-          </div>
-          <ActionOutput key={action.id} actionId={action.id} />
-        </div>
-      )}
       {rows.map(({ kind, title, current, hint }) => {
         const v = data?.[kind];
         const installed = current || v?.current || '?';

@@ -1,4 +1,3 @@
-import { ActionOutput } from '@/components/action-output';
 import { BannedIps } from '@/components/server/banned-ips';
 import { BaselineDialog } from '@/components/server/baseline-dialog';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -11,12 +10,13 @@ import { TBody, Table } from '@/components/ui/table';
 import { actions } from '@/lib/actions';
 import { api } from '@/lib/api';
 import { useCommands } from '@/lib/commands';
+import { showAction, useActionRunning } from '@/lib/server-actions';
 import { serverLock } from '@/lib/servers';
 import { startServiceUpdate, useUpdatesCheck } from '@/lib/service-update';
 import { useAction } from '@/lib/use-action';
 import { useQuery } from '@tanstack/react-query';
 import type { Finding, ServerDetail, ServiceUpdate } from '@vps/protocol';
-import { ArrowRight, ClipboardCheck, Download, Trash2, Wrench, X } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, Download, Trash2, Wrench } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 interface SecurityRow {
@@ -49,13 +49,10 @@ export function Maintenance({
   const commands = useCommands();
   // диалог исправления: null - закрыт, '' - все шаги, иначе - шаг из замечания
   const [baseline, setBaseline] = useState<string | null>(null);
-  // действие с выводом, запущенное отсюда; done - закончилось: вывод остаётся, а кнопки снова
-  // доступны (повтор после ошибки, например apt был занят автообновлениями)
-  const [upgrade, setUpgrade] = useState<{
-    id: string;
-    title: string;
-    done?: boolean;
-  } | null>(null);
+  // действие с выводом, запущенное отсюда (ход - в списке под вкладками); закончилось - кнопки
+  // снова доступны (повтор после ошибки, например apt был занят автообновлениями)
+  const [upgrade, setUpgrade] = useState<string | null>(null);
+  const upgradeRunning = useActionRunning(s.id, upgrade);
   const pending = s.audit?.pendingUpdates ?? 0;
 
   // пока идёт запрос, все кнопки блока заблокированы (двойной тап, соседняя строка)
@@ -63,7 +60,8 @@ export function Maintenance({
   async function startUpgrade() {
     await starting.run(async () => {
       const r = await actions.upgrade(s.id);
-      setUpgrade({ id: r.actionId, title: 'Обновление пакетов' });
+      setUpgrade(r.actionId);
+      showAction(s.id, { id: r.actionId, title: 'Обновление пакетов', holds: true });
     });
   }
   // версии в ключе: после обновления инвентарь меняется, и список перезапрашивается
@@ -78,7 +76,12 @@ export function Maintenance({
   async function updateService(u: ServiceUpdate) {
     await starting.run(async () => {
       const r = await startServiceUpdate[u.kind](s.id);
-      setUpgrade({ id: r.actionId, title: `Обновление ${u.title} до ${u.latest}` });
+      setUpgrade(r.actionId);
+      showAction(s.id, {
+        id: r.actionId,
+        title: `Обновление ${u.title} до ${u.latest}`,
+        holds: true,
+      });
     });
   }
   const findings = s.audit?.findings ?? [];
@@ -91,12 +94,7 @@ export function Maintenance({
   const fixable = findings.filter((f) => f.url?.startsWith('fix:')).length;
 
   // идёт запуск, своё действие с выводом или перепроверка версий - кнопки блока недоступны
-  const busy =
-    !canAct ||
-    (upgrade !== null && !upgrade.done) ||
-    starting.busy ||
-    svcFetching ||
-    updatesCheck.checking;
+  const busy = !canAct || upgradeRunning || starting.busy || svcFetching || updatesCheck.checking;
   const rows: SecurityRow[] = [
     ...(svcUpdates ?? []).map((u) => ({
       key: `update-${u.kind}`,
@@ -236,23 +234,6 @@ export function Maintenance({
         {starting.error && (
           <div className="px-4 pt-3">
             <Alert tone="bad">{starting.error}</Alert>
-          </div>
-        )}
-        {upgrade && (
-          <div className="flex flex-col gap-2 border-b border-border p-4">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              {upgrade.title}
-              <div className="grow" />
-              <Button size="sm" variant="ghost" onClick={() => setUpgrade(null)} label="Скрыть">
-                <X className="size-3.5" />
-              </Button>
-            </div>
-            <ActionOutput
-              actionId={upgrade.id}
-              onFinished={() =>
-                setUpgrade((u) => (u && u.id === upgrade.id ? { ...u, done: true } : u))
-              }
-            />
           </div>
         )}
         {!s.audit ? (
