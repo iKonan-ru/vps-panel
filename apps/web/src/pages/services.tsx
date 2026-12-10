@@ -92,9 +92,11 @@ function Cell({
       ) : (
         chip
       )}
-      <span className="text-xs text-muted max-md:line-clamp-2 md:max-w-[180px] md:truncate">
-        {cell.text}
-      </span>
+      {cell.text && (
+        <span className="text-xs text-muted max-md:line-clamp-2 md:max-w-[180px] md:truncate">
+          {cell.text}
+        </span>
+      )}
       {/* подробности отклонения видны и без наведения (на телефоне его нет), но не больше двух
           строк: длинное описание (OpenFlux) раздувало бы карточку сервера */}
       {cell.state === 'warn' && cell.hint && (

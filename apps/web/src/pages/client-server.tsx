@@ -160,7 +160,10 @@ function ServerNow({
             {online} из {total}
           </Tile>
         </div>
-        <RateChart points={live.serverHistory(serverId)} />
+        {/* сервер не в сети: графика не будет, а не "появится через несколько секунд" */}
+        {(lives.length === 0 || !lives.every((l) => l.state === 'offline')) && (
+          <RateChart points={live.serverHistory(serverId)} />
+        )}
       </div>
     </Section>
   );
@@ -341,7 +344,8 @@ function ServiceCard({
     >
       <div className="flex flex-col gap-3 px-4 py-3">
         {rows.length > 0 && <Facts rows={rows} />}
-        {l?.note && <div className="text-xs text-muted">{l.note}</div>}
+        {/* "сервер не в сети" уже на плашке и в алерте страницы */}
+        {l?.note && l.state !== 'offline' && <div className="text-xs text-muted">{l.note}</div>}
         {!l && <div className="text-[13px] text-muted">Загрузка&hellip;</div>}
         {hasCounters && l && l.state !== 'offline' && l.state !== 'outdated' && (
           <RateChart points={live.history(b.id)} height={110} />

@@ -136,8 +136,10 @@ export function OpenfluxDocsSettings() {
               return (
                 <span key={t} className="flex items-center gap-1.5">
                   <span className="text-muted">{t}:</span>
-                  <Chip>занято {n.all - n.free}</Chip>
-                  <Chip tone={n.free ? 'ok' : n.all ? 'warn' : 'muted'}>свободно {n.free}</Chip>
+                  {/* одна плашка на вид: восемь "занято 0 / свободно 0" читались хуже */}
+                  <Chip tone={n.free ? 'ok' : n.all ? 'warn' : 'muted'}>
+                    {n.all ? `свободно ${n.free} из ${n.all}` : 'нет'}
+                  </Chip>
                 </span>
               );
             })}

@@ -25,7 +25,7 @@ import { useServers } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { IdCard, KeyRound, LogOut, ShieldCheck, User, X } from 'lucide-react';
+import { IdCard, KeyRound, LogOut, Pencil, ShieldCheck, User, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 function Row({
@@ -143,6 +143,7 @@ export function AccountPage() {
           value={a ? a.displayName || 'не задано, показывается логин' : '\u2026'}
           action={
             <Button size="sm" disabled={busy} onClick={() => setDialog('name')}>
+              <Pencil className="size-3.5" />
               Изменить
             </Button>
           }
@@ -153,6 +154,7 @@ export function AccountPage() {
           value={a ? a.login : '\u2026'}
           action={
             <Button size="sm" disabled={busy} onClick={() => setDialog('login')}>
+              <Pencil className="size-3.5" />
               Изменить
             </Button>
           }
@@ -160,9 +162,10 @@ export function AccountPage() {
         <Row
           icon={<KeyRound className="size-4" />}
           title="Пароль"
-          value="сброс только из консоли сервера"
+          value={'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
           action={
             <Button size="sm" disabled={busy} onClick={() => setDialog('password')}>
+              <Pencil className="size-3.5" />
               Изменить
             </Button>
           }

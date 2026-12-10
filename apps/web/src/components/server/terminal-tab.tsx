@@ -265,9 +265,10 @@ export function TerminalTab({ s }: { s: ServerDetail }) {
           {full ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
         </Button>
       </div>
-      {/* клавиши без экранной клавиатуры: ряд прокручивается, фокус остаётся в терминале */}
+      {/* клавиши без экранной клавиатуры: ряд прокручивается, фокус остаётся в терминале; с мышью
+          и клавиатурой ряд не нужен */}
       <div
-        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
+        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 pointer-fine:hidden"
         aria-label="Клавиши терминала"
         onMouseDown={(e) => e.preventDefault()}
       >

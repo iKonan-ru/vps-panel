@@ -119,7 +119,6 @@ export function HostingFields({
             value={f.price}
             onChange={(e) => set({ price: moneyMask(e.target.value) })}
             inputMode="decimal"
-            placeholder="0"
             className="min-w-0"
           />
           <Select

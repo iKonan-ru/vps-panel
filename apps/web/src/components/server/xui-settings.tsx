@@ -105,7 +105,7 @@ export function SettingsForm({
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="задан"
+              placeholder="не менять"
               autoComplete="new-password"
             />
           </Field>

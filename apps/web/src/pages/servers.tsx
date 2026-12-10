@@ -43,9 +43,10 @@ export function ServersPage() {
   }, [data, q, tag]);
   const online = (data ?? []).filter((s) => s.status === 'online').length;
   const rollout = useAgentsRollout((data ?? []).filter((s) => s.agentUpdateAvailable).length);
-  const problems = (data ?? []).filter(
-    (s) =>
-      (s.audit?.findings.some((f) => f.severity === 'high') ?? false) || s.status === 'offline',
+  // раздельно: общее "с проблемами" не говорило, где их искать в строках
+  const offline = (data ?? []).filter((s) => s.status === 'offline').length;
+  const critical = (data ?? []).filter(
+    (s) => s.audit?.findings.some((f) => f.severity === 'high') ?? false,
   ).length;
 
   return (
@@ -55,7 +56,8 @@ export function ServersPage() {
         <div className="flex flex-wrap gap-2">
           <Chip>всего: {data?.length ?? 0}</Chip>
           <Chip tone="ok">в сети: {online}</Chip>
-          {problems > 0 && <Chip tone="bad">с проблемами: {problems}</Chip>}
+          {offline > 0 && <Chip tone="bad">не в сети: {offline}</Chip>}
+          {critical > 0 && <Chip tone="bad">критично: {critical}</Chip>}
           {rollout.button}
         </div>
         <div className="grow" />

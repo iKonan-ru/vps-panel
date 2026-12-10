@@ -246,6 +246,8 @@ export function ServerPage() {
           actions={[
             {
               key: 'agent',
+              // без агента всё это неприменимо, а "Установить агент" - в обзоре
+              hidden: noAgent,
               label: 'Обновить агент',
               icon: <RefreshCw className={cn('size-3.5', agentUpdating && 'animate-spin')} />,
               onClick: () => void updateAgent(),
@@ -256,6 +258,7 @@ export function ServerPage() {
             },
             {
               key: 'setup',
+              hidden: noAgent,
               label: 'Настроить сервер',
               icon: <Wand2 className="size-3.5" />,
               onClick: () =>
@@ -269,19 +272,18 @@ export function ServerPage() {
             },
             {
               key: 'migrate',
+              hidden: noAgent,
               label: 'Перенести на другой сервер',
               icon: <Truck className="size-3.5" />,
               onClick: () => setMigrate(true),
-              // старый сервер может быть уже недоступен: перенос - из его копии; без агента
-              // копий и сервисов не было - переносить нечего
-              disabled: noAgent || lock.busy || agentUpdating,
-              title: noAgent
-                ? 'Агент ещё не подключался: переносить нечего'
-                : (lock.reason ?? 'Сервисы, данные и клиенты\u00a0\u2014 на другой сервер панели'),
+              // старый сервер может быть уже недоступен: перенос - из его копии
+              disabled: lock.busy || agentUpdating,
+              title: lock.reason ?? 'Сервисы, данные и клиенты\u00a0\u2014 на другой сервер панели',
             },
             {
               key: 'reinstall',
-              label: noAgent ? 'Установить агент' : 'Переустановить агент',
+              hidden: noAgent,
+              label: 'Переустановить агент',
               icon: <Wrench className="size-3.5" />,
               onClick: () => setReinstall(true),
               // переустановка - и для зависшего агента, но не поверх своего обновления
@@ -297,6 +299,7 @@ export function ServerPage() {
             },
             {
               key: 'reboot',
+              hidden: noAgent,
               label: 'Перезагрузить сервер',
               icon: <Power className="size-3.5" />,
               onClick: () => setReboot(true),

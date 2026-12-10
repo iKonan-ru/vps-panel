@@ -130,7 +130,8 @@ export function standardCells(o: {
     mtproxyl: mtCell,
     'awg-3.1': awgCell('3'),
     'awg-2.0': awgCell('2'),
-    wdtt: svc('wdtt') ? { state: 'ok', text: 'есть' } : { state: 'missing', text: 'нет' },
+    // подписи нет: плашка "есть" уже всё говорит
+    wdtt: svc('wdtt') ? { state: 'ok', text: '' } : { state: 'missing', text: 'нет' },
     openflux: ofCell,
     naive: nvCell,
   };

@@ -184,7 +184,7 @@ export function TelegramSettings() {
               placeholder={st.tokenSet ? `задан (${st.token})` : '123456:ABC...'}
             />
           </Field>
-          <Field label="Chat id" htmlFor="tg-chat">
+          <Field label="Chat ID" htmlFor="tg-chat">
             <div className="flex gap-2">
               <Input
                 id="tg-chat"
@@ -223,8 +223,9 @@ export function TelegramSettings() {
             </div>
           </div>
         )}
-        <div className="flex flex-col rounded-lg border border-border">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-2">
+        {/* строки во всю ширину секции, а не рамкой внутри неё */}
+        <div className="-mx-4 flex flex-col border-y border-border">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-2">
             <div className="min-w-0 grow">
               <div className="text-[13px]">События</div>
               <div className="text-xs text-muted">{notifySummary(st)}</div>
@@ -239,7 +240,7 @@ export function TelegramSettings() {
               <SlidersHorizontal className="size-3.5" />
             </Button>
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
             <div className="min-w-0 grow">
               <div className="flex flex-wrap items-center gap-2 text-[13px]">
                 Маршрут до Telegram

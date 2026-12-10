@@ -283,29 +283,31 @@ function AutoBackups({
           />
           <span className="text-[13px]">Автоматические копии</span>
         </div>
-        <div className="flex items-center gap-2 text-xs text-muted">
-          <label htmlFor={id}>хранить</label>
-          <Input
-            id={id}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={BACKUP_AUTO_KEEP_MAX}
-            value={value}
-            disabled={locked}
-            onChange={(e) => setKeep(e.target.value)}
-            className="h-7 w-20 px-2 text-[13px]"
-          />
-          {on && keep !== '' && n !== st.keep && (
-            <Button size="sm" disabled={locked || !valid} onClick={() => void save(n)}>
-              Сохранить
-            </Button>
-          )}
-        </div>
-        <span className="text-xs text-muted">
-          раз в сутки
-          {on && st.lastAt && <>, последняя {ago(st.lastAt)}</>}
-        </span>
+        {/* выключены - только переключатель (включаются с числом по умолчанию); включены -
+            "раз в сутки, хранить [N] последних" одной фразой */}
+        {on && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <label htmlFor={id}>раз в сутки, хранить</label>
+            <Input
+              id={id}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={BACKUP_AUTO_KEEP_MAX}
+              value={value}
+              disabled={locked}
+              onChange={(e) => setKeep(e.target.value)}
+              className="h-7.5 w-16 px-2 text-[13px]"
+            />
+            последних
+            {keep !== '' && n !== st.keep && (
+              <Button size="sm" disabled={locked || !valid} onClick={() => void save(n)}>
+                Сохранить
+              </Button>
+            )}
+            {st.lastAt && <span>&middot; последняя {ago(st.lastAt)}</span>}
+          </div>
+        )}
       </div>
       {on && st.error && <Alert tone="bad">Последняя попытка не удалась: {st.error}</Alert>}
     </div>

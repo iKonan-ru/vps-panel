@@ -11,8 +11,11 @@ export function ago(iso: string | null | undefined): string {
   const m = Math.round(s / 60);
   if (m < 60) return `${m}${NB}мин назад`;
   const h = Math.round(m / 60);
-  if (h < 48) return `${h}${NB}ч назад`;
-  const days = Math.round(h / 24);
+  if (h < 24) return `${h}${NB}ч назад`;
+  // дальше суток - по календарю: "вчера" читается быстрее, чем "26 ч назад"
+  const day = (d: Date) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / 86_400_000);
+  const days = Math.max(1, day(new Date()) - day(new Date(iso)));
+  if (days === 1) return 'вчера';
   return `${days}${NB}${plural(days, 'день', 'дня', 'дней')} назад`;
 }
 

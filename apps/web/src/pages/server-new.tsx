@@ -1,3 +1,4 @@
+import { Breadcrumbs } from '@/components/breadcrumbs';
 import {
   HostingFields,
   type HostingForm,
@@ -101,6 +102,7 @@ export function ServerNewPage() {
   if (created) {
     return (
       <div className="flex max-w-[760px] flex-col gap-5">
+        <Breadcrumbs items={[{ label: 'Серверы', to: '/' }, { label: name }]} />
         <PageTitle>Установка агента</PageTitle>
         <Card className="flex flex-col gap-4 p-5">
           <p className="text-sm">
@@ -115,6 +117,7 @@ export function ServerNewPage() {
 
   return (
     <form onSubmit={submit} className="flex max-w-[760px] flex-col gap-5">
+      <Breadcrumbs items={[{ label: 'Серверы', to: '/' }, { label: 'Новый сервер' }]} />
       <PageTitle>Новый сервер</PageTitle>
       <Card className="flex flex-col gap-4 p-5">
         <div className="font-semibold">Подключение</div>

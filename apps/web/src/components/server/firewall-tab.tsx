@@ -158,7 +158,7 @@ export function FirewallTab({ s }: { s: ServerDetail }) {
           label="Docker"
           value={
             !s.inventory?.host.dockerVersion
-              ? 'Нет'
+              ? 'Не установлен'
               : fw.dockerFiltered
                 ? 'Фильтруется'
                 : 'Не фильтруется'
@@ -167,7 +167,7 @@ export function FirewallTab({ s }: { s: ServerDetail }) {
           note={
             s.inventory?.host.dockerVersion
               ? `контейнеров с портами: ${dockerWithPorts}`
-              : 'docker не установлен'
+              : undefined
           }
         />
       </div>

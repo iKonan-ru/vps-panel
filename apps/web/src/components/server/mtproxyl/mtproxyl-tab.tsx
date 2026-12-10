@@ -376,7 +376,8 @@ export function MtproxylTab({ s }: { s: ServerDetail }) {
 
       <VersionsSection<MtVersionKind>
         rows={[
-          { kind: 'mtproxyl', title: 'MTProxyL' },
+          // версия - из статуса, пока обновления не проверялись (а не "установлена ?")
+          { kind: 'mtproxyl', title: 'MTProxyL', current: st?.version },
           ...(panelInstalled ? [{ kind: 'mtproxyl-panel' as const, title: 'Веб-панель' }] : []),
         ]}
         data={versions.data}
