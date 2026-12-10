@@ -2,6 +2,7 @@ import { useOwners } from '@/components/owner-link';
 import { AddClient, ClientInfo } from '@/components/server/awg/client-dialogs';
 import { Instance } from '@/components/server/awg/instance';
 import { type AwgStatus, clientTitle } from '@/components/server/awg/model';
+import { UninstallBlock } from '@/components/server/uninstall-block';
 import { Alert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,7 +11,6 @@ import { LoadState } from '@/components/ui/placeholder';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { serverLock } from '@/lib/servers';
-import { useUninstall } from '@/lib/uninstall';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ServerDetail } from '@vps/protocol';
@@ -20,7 +20,6 @@ import { useEffect, useState } from 'react';
 /** Вкладка AWG: экземпляры AmneziaWG, их версии и пользователи. */
 export function AwgTab({ s }: { s: ServerDetail }) {
   const owner = useOwners(s.id);
-  const uninstall = useUninstall();
   const qc = useQueryClient();
   const online = s.status === 'online';
   const { data, error, isFetching } = useQuery({
@@ -124,7 +123,6 @@ export function AwgTab({ s }: { s: ServerDetail }) {
           owner={(key) => owner('awg', key)}
           onClient={(c) => setOpen({ container: inst.container, publicKey: c.publicKey })}
           onAdd={() => setAdding(inst.container)}
-          onUninstall={() => uninstall(s.id, 'amnezia', { AWG_CONTAINER: inst.container })}
           addDisabled={act.busy || lock.busy || isFetching}
           addTitle={lock.reason}
           onSetParams={(profile) => {
@@ -158,6 +156,21 @@ export function AwgTab({ s }: { s: ServerDetail }) {
           traceError={traceFor === inst.container ? act.error : null}
         />
       ))}
+
+      {data.instances.length > 0 && (
+        <UninstallBlock
+          serverId={s.id}
+          kind="amnezia"
+          title="AWG"
+          loses="Удалятся контейнер экземпляра и все его пользователи: их конфиги перестанут работать."
+          disabled={act.busy || lock.busy || isFetching}
+          reason={lock.reason}
+          each={data.instances.map((inst) => ({
+            label: data.instances.length === 1 ? 'Удалить AWG' : `Удалить ${inst.container}`,
+            preset: { AWG_CONTAINER: inst.container },
+          }))}
+        />
+      )}
 
       <Dialog
         open={openClient !== undefined}

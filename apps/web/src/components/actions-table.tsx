@@ -85,7 +85,7 @@ export function ActionsTable({
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={serverNames ? 5 : 4} className="py-4 text-center text-muted">
+                <td colSpan={serverNames ? 5 : 4} className="text-[13px] text-muted">
                   Действий пока не было
                 </td>
               </tr>

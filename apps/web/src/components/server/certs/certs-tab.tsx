@@ -3,7 +3,6 @@ import { Chip } from '@/components/ui/chip';
 import { Section } from '@/components/ui/section';
 import { TBody, THead, Table } from '@/components/ui/table';
 import type { Cert, ServerDetail } from '@vps/protocol';
-import { ShieldCheck } from 'lucide-react';
 
 const sourceTitle: Record<Cert['source'], string> = {
   'acme.sh': 'acme.sh (3X-UI)',
@@ -51,12 +50,7 @@ export function CertsTab({ s }: { s: ServerDetail }) {
 
   return (
     <Section
-      title={
-        <span className="inline-flex items-center gap-2">
-          <ShieldCheck className="size-4 text-muted" />
-          Сертификаты
-        </span>
-      }
+      title="Сертификаты"
       info="Сертификаты на серверах не нужны: панели сервисов открываются через поддомены VPS Panel, VPN их не требует. Исключение: прокси для браузера (naive) выпускает свой сертификат сам."
       extra={<Chip>{certs.length}</Chip>}
     >
@@ -97,7 +91,7 @@ export function CertsTab({ s }: { s: ServerDetail }) {
             ))}
             {certs.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-4 text-center text-muted">
+                <td colSpan={5} className="text-[13px] text-muted">
                   Сертификатов нет
                 </td>
               </tr>
@@ -128,7 +122,7 @@ export function CertsTab({ s }: { s: ServerDetail }) {
           </div>
         ))}
         {certs.length === 0 && (
-          <div className="px-4 py-4 text-center text-muted">Сертификатов нет</div>
+          <div className="px-4 py-3 text-[13px] text-muted">Сертификатов нет</div>
         )}
       </div>
     </Section>

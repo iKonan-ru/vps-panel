@@ -14,7 +14,7 @@ export function Select({
         className={cn(
           'well field w-full appearance-none rounded-lg border border-border bg-bg text-text',
           'focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-          size === 'sm' ? 'h-7 pr-7 pl-2.5 text-xs' : 'h-9 pr-9 pl-3 text-sm',
+          size === 'sm' ? 'h-7.5 pr-7 pl-2.5 text-xs' : 'h-9 pr-9 pl-3 text-sm',
         )}
         {...rest}
       />

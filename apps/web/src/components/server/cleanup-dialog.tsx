@@ -107,7 +107,7 @@ export function CleanupDialog({
           <div className="grow" />
           <Button onClick={onClose}>Отмена</Button>
           <Button
-            variant="primary"
+            variant="danger"
             disabled={
               op.busy || scan.isFetching || !chosen || chosen.size === 0 || items.length === 0
             }

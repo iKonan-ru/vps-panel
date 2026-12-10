@@ -188,7 +188,7 @@ export async function awgEnsure(
     st.instances?.find(fits);
   if (!inst)
     throw new Error(
-      `на сервере нет экземпляра AWG ${major}.x: его ставит команда \u00abAmnezia AWG\u00bb`,
+      `на сервере нет экземпляра AWG ${major}.x: его ставит команда \u00abAmneziaWG\u00bb`,
     );
   const name = peerName(c, d);
   const exec = (op: string, args: Record<string, string>) =>

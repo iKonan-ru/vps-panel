@@ -242,13 +242,12 @@ export function ServerPage() {
         </div>
         <div className="grow" />
         <ActionBar
-          size="md"
           topbar
           actions={[
             {
               key: 'agent',
               label: 'Обновить агент',
-              icon: <RefreshCw className={cn('size-4', agentUpdating && 'animate-spin')} />,
+              icon: <RefreshCw className={cn('size-3.5', agentUpdating && 'animate-spin')} />,
               onClick: () => void updateAgent(),
               disabled: !online || lock.busy || agentUpdating,
               title: lock.reason,
@@ -258,7 +257,7 @@ export function ServerPage() {
             {
               key: 'setup',
               label: 'Настроить сервер',
-              icon: <Wand2 className="size-4" />,
+              icon: <Wand2 className="size-3.5" />,
               onClick: () =>
                 void navigate({
                   to: '/servers/$id/setup',
@@ -271,7 +270,7 @@ export function ServerPage() {
             {
               key: 'migrate',
               label: 'Перенести на другой сервер',
-              icon: <Truck className="size-4" />,
+              icon: <Truck className="size-3.5" />,
               onClick: () => setMigrate(true),
               // старый сервер может быть уже недоступен: перенос - из его копии; без агента
               // копий и сервисов не было - переносить нечего
@@ -283,7 +282,7 @@ export function ServerPage() {
             {
               key: 'reinstall',
               label: noAgent ? 'Установить агент' : 'Переустановить агент',
-              icon: <Wrench className="size-4" />,
+              icon: <Wrench className="size-3.5" />,
               onClick: () => setReinstall(true),
               // переустановка - и для зависшего агента, но не поверх своего обновления
               disabled: agentUpdating,
@@ -291,7 +290,7 @@ export function ServerPage() {
             {
               key: 'ip',
               label: 'Сменить IP-адрес',
-              icon: <ArrowLeftRight className="size-4" />,
+              icon: <ArrowLeftRight className="size-3.5" />,
               title: lock.reason ?? 'Перевести сервер на новый адрес от хостера',
               onClick: () => setIpChange(true),
               disabled: lock.busy || agentUpdating,
@@ -299,7 +298,7 @@ export function ServerPage() {
             {
               key: 'reboot',
               label: 'Перезагрузить сервер',
-              icon: <Power className="size-4" />,
+              icon: <Power className="size-3.5" />,
               onClick: () => setReboot(true),
               disabled: !online || lock.busy || agentUpdating,
               title: lock.reason,
@@ -307,22 +306,24 @@ export function ServerPage() {
             {
               key: 'full-cleanup',
               label: 'Очистить сервер от панели',
-              icon: <Trash2 className="size-4" />,
+              icon: <Trash2 className="size-3.5" />,
               onClick: () => setFullCleanup(s),
               disabled: (!online && !s.panelHost) || lock.busy || agentUpdating,
               title: lock.reason,
               variant: 'danger',
               group: 'danger',
+              menu: true,
             },
             {
               key: 'remove',
               label: 'Удалить из панели',
-              icon: <Trash2 className="size-4" />,
+              icon: <Trash2 className="size-3.5" />,
               onClick: () => setRemove(true),
               disabled: lock.busy || agentUpdating,
               title: lock.reason,
               variant: 'danger',
               group: 'danger',
+              menu: true,
             },
           ]}
         />

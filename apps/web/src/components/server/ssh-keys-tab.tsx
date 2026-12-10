@@ -86,11 +86,12 @@ export function SshKeysTab({ s }: { s: ServerDetail }) {
         info="Исправление SSH отключает вход по паролю: у root нужен хотя бы один ключ. Прежний файл сохраняется в authorized_keys.vps-panel.bak."
         actions={
           <Button
-            size="sm"
+            size="icon-sm"
+            variant="ghost"
             disabled={busy}
-            title={lock.reason}
+            title={lock.reason ?? 'Обновить'}
+            aria-label="Обновить"
             onClick={() => void refresh()}
-            label="Обновить"
           >
             <RefreshCw className={list.isFetching ? 'size-3.5 animate-spin' : 'size-3.5'} />
           </Button>

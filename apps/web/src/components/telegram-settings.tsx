@@ -57,6 +57,8 @@ export function TelegramSettings() {
   const [found, setFound] = useState<{ id: string; title: string; when: string }[] | null>(null);
 
   if (!st) return null;
+  // "Сохранить" - только при изменениях: токен не показывается, введённый - уже изменение
+  const changed = token.trim() !== '' || (chatId !== null && chatId.trim() !== (st.chatId ?? ''));
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -259,7 +261,12 @@ export function TelegramSettings() {
         </div>
         {note && <Alert tone={note.tone}>{note.text}</Alert>}
         <div className="flex justify-end">
-          <Button type="submit" form="tg-settings-form" variant="primary" disabled={op.busy}>
+          <Button
+            type="submit"
+            form="tg-settings-form"
+            variant="primary"
+            disabled={op.busy || !changed}
+          >
             Сохранить
           </Button>
         </div>

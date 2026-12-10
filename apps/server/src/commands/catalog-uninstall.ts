@@ -171,9 +171,9 @@ say "Готово"
 
 export const awgUninstallCmd: CommandDef = {
   id: 'awg-uninstall',
-  title: 'Удалить Amnezia AWG',
+  title: 'Удалить AmneziaWG',
   group: 'maintain',
-  service: 'Amnezia AWG',
+  service: 'AmneziaWG',
   description: 'Удаляет контейнер AmneziaWG вместе с ключами. Его клиенты перестанут подключаться.',
   params: [
     {

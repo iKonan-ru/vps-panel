@@ -10,7 +10,6 @@ import { Alert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
-import { InfoTip } from '@/components/ui/info-tip';
 import { Input } from '@/components/ui/input';
 import { PageTitle } from '@/components/ui/page-title';
 import { TagInput } from '@/components/ui/tag-input';
@@ -166,14 +165,12 @@ export function ServerNewPage() {
             size="sm"
             disabled={!host.trim() || probing}
             onClick={runProbe}
+            title="DNS, порт SSH и ответ sshd с сервера панели"
             label="Проверить доступность"
             short="Проверить"
           >
             <Radar className={probing ? 'size-3.5 animate-spin' : 'size-3.5'} />
           </Button>
-          <InfoTip>
-            Проверка с сервера панели: DNS, порт SSH, ответ sshd. На добавление не влияет.
-          </InfoTip>
         </div>
         {probe && (
           <div className="flex flex-col gap-1 rounded-lg border border-border bg-bg p-3 text-[13px]">
@@ -208,7 +205,6 @@ export function ServerNewPage() {
       </Card>
       {op.error && <Alert tone="bad">{op.error}</Alert>}
       <div className="flex items-center justify-end gap-2.5">
-        <InfoTip>Пароль root, если нужен, запрашивается на следующем шаге и не хранится</InfoTip>
         <ButtonLink to="/">Отмена</ButtonLink>
         <Button type="submit" variant="primary" disabled={op.busy}>
           Добавить

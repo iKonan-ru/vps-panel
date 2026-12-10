@@ -155,12 +155,7 @@ export function LoginPage() {
               />
             </Field>
             {op.error && <Alert tone="bad">{op.error}</Alert>}
-            <Button
-              type="submit"
-              variant="primary"
-              className="h-10.5 justify-center"
-              disabled={op.busy}
-            >
+            <Button type="submit" variant="primary" className="justify-center" disabled={op.busy}>
               Дальше
             </Button>
           </form>
@@ -186,12 +181,7 @@ export function LoginPage() {
               />
             </Field>
             {op.error && <Alert tone="bad">{op.error}</Alert>}
-            <Button
-              type="submit"
-              variant="primary"
-              className="h-10.5 justify-center"
-              disabled={op.busy}
-            >
+            <Button type="submit" variant="primary" className="justify-center" disabled={op.busy}>
               Войти
             </Button>
             <Button

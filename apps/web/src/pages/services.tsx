@@ -64,7 +64,7 @@ function Cell({
         </ButtonLink>
       ) : (
         <span className="text-xs text-muted" title="Сервер не в сети">
-          нет
+          -
         </span>
       )
     );

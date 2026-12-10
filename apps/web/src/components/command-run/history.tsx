@@ -80,7 +80,7 @@ export function History({
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={4} className="py-4 text-center text-muted">
+              <td colSpan={4} className="text-[13px] text-muted">
                 Запусков пока нет
               </td>
             </tr>

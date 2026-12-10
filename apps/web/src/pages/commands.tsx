@@ -131,7 +131,9 @@ export function CommandsPage() {
                       id={c.id}
                       server={server}
                       disabled={noServers}
-                      variant={c.group === 'install' ? 'primary' : 'danger'}
+                      // красная - только кнопка подтверждения на странице команды: в списке шесть
+                      // красных "Удалить" подряд кричали громче установки
+                      variant={c.group === 'install' ? 'primary' : 'default'}
                       label={c.group === 'install' ? 'Установить' : 'Удалить с сервера'}
                       short={c.group === 'install' ? 'Установить' : 'Удалить'}
                     >
@@ -246,7 +248,7 @@ export function CommandsPage() {
             })}
             {runs && runs.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-4 text-center text-muted">
+                <td colSpan={5} className="text-[13px] text-muted">
                   Запусков пока нет
                 </td>
               </tr>
@@ -327,7 +329,7 @@ function RunButton({
   id: string;
   server: string | undefined;
   disabled: boolean;
-  variant: 'primary' | 'danger';
+  variant: 'primary' | 'default';
   label: string;
   /** Подпись на телефоне: без неё кнопка сжимается до значка. */
   short: string;

@@ -22,7 +22,7 @@ export function ServiceChips({
   links?: Record<string, string>;
 }) {
   const [open, setOpen] = useState(false);
-  if (services.length === 0) return <span className="text-muted">нет</span>;
+  if (services.length === 0) return <span className="text-muted">-</span>;
   const shown = max && !open ? services.slice(0, max) : services;
   const seen = new Set<string>();
   return (

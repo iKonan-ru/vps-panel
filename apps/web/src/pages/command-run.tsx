@@ -8,7 +8,6 @@ import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { Field } from '@/components/ui/field';
-import { InfoTip } from '@/components/ui/info-tip';
 import { PageTitle } from '@/components/ui/page-title';
 import { Select } from '@/components/ui/select';
 import { Tabs } from '@/components/ui/tabs';
@@ -24,7 +23,15 @@ import { serverLock, useServer, useServers } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { AlertTriangle, Check as CheckIcon, ClipboardCheck, Play, Server, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check as CheckIcon,
+  ClipboardCheck,
+  Play,
+  Server,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type Tab = 'form' | 'output' | 'history';
@@ -232,8 +239,12 @@ export function CommandRunPage() {
                     onChange={set}
                     awgContainers={awgContainers}
                   />
-                  {cmd.params.length === 0 && (
+                  {cmd.params.length === 0 ? (
                     <div className="text-sm text-muted sm:col-span-2">Параметров нет</div>
+                  ) : (
+                    <div className="text-xs text-muted sm:col-span-2">
+                      Ответы запоминаются для следующего запуска, кроме паролей
+                    </div>
                   )}
                 </div>
               )}
@@ -310,19 +321,32 @@ export function CommandRunPage() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <InfoTip>Ответы запоминаются для следующего запуска, кроме паролей</InfoTip>
             <div className="grow" />
             <ButtonLink to="/commands" search={{ server: undefined }}>
               Отмена
             </ButtonLink>
+            {/* удаление сервиса необратимо: красная кнопка с глаголом, а не синяя "Запустить" */}
             <Button
-              variant="primary"
+              variant={cmd.group === 'maintain' ? 'danger' : 'primary'}
               disabled={!canRun || missingSecrets || lock.busy}
               onClick={run}
               title={lock.reason ?? (missingSecrets ? 'Не заполнены пароли' : '')}
-              label={server ? `Запустить на ${server.name}` : 'Запустить'}
+              label={
+                cmd.group === 'maintain'
+                  ? server
+                    ? `Удалить с ${server.name}`
+                    : 'Удалить'
+                  : server
+                    ? `Запустить на ${server.name}`
+                    : 'Запустить'
+              }
+              short={cmd.group === 'maintain' ? 'Удалить' : 'Запустить'}
             >
-              <Play className="size-4" />
+              {cmd.group === 'maintain' ? (
+                <Trash2 className="size-4" />
+              ) : (
+                <Play className="size-4" />
+              )}
             </Button>
           </div>
         </>

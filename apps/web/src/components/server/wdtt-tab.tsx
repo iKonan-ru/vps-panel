@@ -98,7 +98,6 @@ export function WdttTab({ s }: { s: ServerDetail }) {
         actions={
           <Button
             size="sm"
-            variant="primary"
             disabled={blocked || full}
             title={full ? 'Лимит паролей исчерпан' : lock.reason}
             onClick={() => setAdd(true)}
@@ -163,8 +162,10 @@ export function WdttTab({ s }: { s: ServerDetail }) {
                     key: 'unbind',
                     label: 'Отвязать устройства',
                     icon: <Unlink className="size-3.5" />,
-                    hidden: (p.device_ids ?? []).length === 0,
-                    disabled: blocked,
+                    // постоянный набор значков: неприменимое - неактивно, а не пропадает
+                    disabled: blocked || (p.device_ids ?? []).length === 0,
+                    title:
+                      (p.device_ids ?? []).length === 0 ? 'Привязанных устройств нет' : undefined,
                     onClick: async () => {
                       const ok = await ask({
                         title: `Отвязать устройства \u00ab${p.label}\u00bb?`,
@@ -312,8 +313,20 @@ function PasswordForm({
       </Field>
       {save.error && <Alert tone="bad">{save.error}</Alert>}
       <div className="flex justify-end">
-        <Button type="submit" variant="primary" disabled={save.busy || !label.trim()}>
-          Сохранить
+        {/* создание - "Добавить", правка - "Сохранить" и только при изменениях */}
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={
+            save.busy ||
+            !label.trim() ||
+            (initial !== undefined &&
+              label === initial.label &&
+              maxDevices === initial.max_devices &&
+              days === 0)
+          }
+        >
+          {initial ? 'Сохранить' : 'Добавить'}
         </Button>
       </div>
     </form>

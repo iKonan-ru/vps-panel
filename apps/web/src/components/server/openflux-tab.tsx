@@ -131,7 +131,6 @@ export function OpenfluxTab({ s }: { s: ServerDetail }) {
         actions={
           <Button
             size="sm"
-            variant="primary"
             disabled={blocked}
             title={lock.reason}
             onClick={() => setAdd(true)}

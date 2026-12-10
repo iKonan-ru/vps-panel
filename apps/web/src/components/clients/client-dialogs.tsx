@@ -107,7 +107,11 @@ export function RenameForm({
       </Field>
       {save.error && <Alert tone="bad">{save.error}</Alert>}
       <div className="flex justify-end">
-        <Button type="submit" variant="primary" disabled={save.busy || !name.trim()}>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={save.busy || !name.trim() || (name.trim() === initial && note === initialNote)}
+        >
           Сохранить
         </Button>
       </div>
@@ -127,7 +131,7 @@ export function DeviceForm({
     type: device?.type ?? '',
     awg20: device?.awg20 ?? false,
   });
-  // двойной тап по "Сохранить" не заведёт два устройства
+  // двойной тап по "Добавить" не заведёт два устройства
   const save = useAction();
   return (
     <form
@@ -156,8 +160,20 @@ export function DeviceForm({
       />
       {save.error && <Alert tone="bad">{save.error}</Alert>}
       <div className="flex justify-end">
-        <Button type="submit" variant="primary" disabled={save.busy || (!d.type && !d.name.trim())}>
-          Сохранить
+        {/* новое устройство - "Добавить", правка - "Сохранить" и только при изменениях */}
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={
+            save.busy ||
+            (!d.type && !d.name.trim()) ||
+            (device !== null &&
+              d.name.trim() === device.name &&
+              d.type === device.type &&
+              d.awg20 === device.awg20)
+          }
+        >
+          {device ? 'Сохранить' : 'Добавить'}
         </Button>
       </div>
     </form>
@@ -236,7 +252,11 @@ export function AccessForm({
       )}
       {save.error && <Alert tone="bad">{save.error}</Alert>}
       <div className="flex justify-end">
-        <Button type="submit" variant="primary" disabled={save.busy}>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={save.busy || JSON.stringify(access) === JSON.stringify(initial)}
+        >
           Сохранить
         </Button>
       </div>

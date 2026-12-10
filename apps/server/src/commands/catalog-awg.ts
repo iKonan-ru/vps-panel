@@ -101,9 +101,9 @@ function genEnv(a: Record<string, string>): Record<string, string> {
 
 export const awgCmd: CommandDef = {
   id: 'awg',
-  title: 'Amnezia AWG',
+  title: 'AmneziaWG',
   group: 'install',
-  service: 'Amnezia AWG',
+  service: 'AmneziaWG',
   description:
     'Сервер AmneziaWG в контейнере, совместимый с приложением Amnezia. Дополнительный экземпляр нужен для второй версии протокола на том же сервере.',
   params: [

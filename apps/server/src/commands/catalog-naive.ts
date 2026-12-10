@@ -97,7 +97,7 @@ export const naiveCmd: CommandDef = {
   id: 'naive',
   title: 'Прокси для браузера (naive)',
   group: 'install',
-  service: 'Браузер (naive)',
+  service: 'Браузер',
   description:
     'HTTPS-прокси (Caddy naive) для расширения Chrome: через сервер проходит только трафик браузера, программы на компьютере не нужны. Клиенты получат прокси при синхронизации.',
   liveDefaults: 'naive',
@@ -280,7 +280,7 @@ export const naiveUninstallCmd: CommandDef = {
   id: 'naive-uninstall',
   title: 'Удалить прокси для браузера',
   group: 'maintain',
-  service: 'Браузер (naive)',
+  service: 'Браузер',
   description:
     'Удаляет прокси для браузера вместе с сертификатом. Расширения клиентов перестанут работать через этот сервер.',
   params: [

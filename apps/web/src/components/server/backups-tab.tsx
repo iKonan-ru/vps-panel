@@ -22,7 +22,7 @@ import {
   type BackupInfo,
   type ServerDetail,
 } from '@vps/protocol';
-import { Archive, ArchiveRestore, Download, Trash2, Upload } from 'lucide-react';
+import { ArchiveRestore, Download, Trash2, Upload } from 'lucide-react';
 import { useId, useState } from 'react';
 
 /** Вкладка "Бэкапы": создание, копии этого сервера и восстановление на любой сервер. */
@@ -135,18 +135,12 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
     <>
       {op.error && <Alert tone="bad">{op.error}</Alert>}
       <Section
-        title={
-          <span className="inline-flex items-center gap-2">
-            <Archive className="size-4 text-muted" />
-            Резервные копии
-          </span>
-        }
+        title="Резервные копии"
         info="Конфиги и пользователи 3X-UI, WDTT, MTProxyL и Amnezia, сертификаты, настройки port-sync. Восстановление возможно на сервер, где эти сервисы уже установлены."
         extra={<Chip>{mine.length}</Chip>}
         actions={
           <Button
             size="sm"
-            variant="primary"
             disabled={!canAct}
             title={lock.reason}
             onClick={() => setCreateOpen(true)}
@@ -185,7 +179,7 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
               ))}
               {mine.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="py-4 text-center text-muted">
+                  <td colSpan={4} className="text-[13px] text-muted">
                     Копий пока нет
                   </td>
                 </tr>
@@ -208,7 +202,7 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
             </div>
           ))}
           {mine.length === 0 && (
-            <div className="px-4 py-4 text-center text-muted">Копий пока нет</div>
+            <div className="px-4 py-3 text-[13px] text-muted">Копий пока нет</div>
           )}
         </div>
       </Section>

@@ -30,6 +30,8 @@ interface BarAction {
   group?: string;
   /** Не показывать (условное действие без тернарников в разметке). */
   hidden?: boolean;
+  /** Только в меню "Ещё", и на широком экране: удаление сущности страницы, как у сервера. */
+  menu?: boolean;
 }
 
 /** Подряд идущие действия одной группы. */
@@ -83,15 +85,18 @@ export function ActionBar({
   topbar?: boolean;
   className?: string;
 }) {
-  const shown = actions.filter((a) => !a.hidden);
+  const visible = actions.filter((a) => !a.hidden);
+  // кнопками - всё, кроме пунктов только для меню (они - в конце меню)
+  const shown = visible.filter((a) => !a.menu);
+  const menuOnly = visible.filter((a) => a.menu);
   // два действия и меньше помещаются и на узком экране: меню ради одного пункта не нужно
-  const few = shown.length <= 2;
+  const few = visible.length <= 2 && menuOnly.length === 0;
   const mobile = shown.filter((a) => few || a.mobile);
   const rest = shown.filter((a) => !few && !a.mobile);
-  const items = menuItems(rest);
+  const items = menuItems([...rest, ...menuOnly]);
   // строка списка (dense) - значками и с переносом, как раньше; иначе - сколько поместится
   const { row, measure, fit, full } = useFit(shown.length, MENU_RESERVE[size], 0, !dense);
-  const overflow = menuItems(shown.slice(fit));
+  const overflow = menuItems([...shown.slice(fit), ...menuOnly]);
   const icon = (a: BarAction) =>
     a.node ?? (
       <Button
@@ -165,6 +170,10 @@ export function ActionBar({
                   ))}
                 </div>
               ))}
+              {/* меню есть всегда, если есть пункты только для него: его место - в ширине ряда */}
+              {menuOnly.length > 0 && (
+                <span className={size === 'sm' ? 'h-px w-[30px]' : 'h-px w-9'} />
+              )}
             </div>
           </div>
         )}

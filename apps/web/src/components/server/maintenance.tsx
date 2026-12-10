@@ -16,7 +16,7 @@ import { startServiceUpdate, useUpdatesCheck } from '@/lib/service-update';
 import { useAction } from '@/lib/use-action';
 import { useQuery } from '@tanstack/react-query';
 import type { Finding, ServerDetail, ServiceUpdate } from '@vps/protocol';
-import { ArrowRight, ClipboardCheck, Download, Trash2, Wrench } from 'lucide-react';
+import { ArrowRight, Download, Trash2, Wrench } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 interface SecurityRow {
@@ -200,12 +200,7 @@ export function Maintenance({
   return (
     <>
       <Section
-        title={
-          <span className="inline-flex items-center gap-2">
-            <ClipboardCheck className="size-4 text-muted" />
-            Обслуживание
-          </span>
-        }
+        title="Обслуживание"
         info="Перед исправлением показывается, что изменится"
         extra={
           <>

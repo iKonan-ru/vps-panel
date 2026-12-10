@@ -14,7 +14,7 @@ import { api } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
 import { useCopy } from '@/lib/use-copy';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Eye, EyeOff, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 interface AccessField {
@@ -133,12 +133,7 @@ export function AccessCard({ serverId }: { serverId: string }) {
   const list = (moved && moved.base === data ? moved.items : data) ?? [];
   return (
     <Section
-      title={
-        <span className="inline-flex items-center gap-2">
-          <KeyRound className="size-4 text-muted" />
-          Доступы
-        </span>
-      }
+      title="Доступы"
       actions={
         <Button size="sm" onClick={() => setEdit('new')} label="Добавить">
           <Plus className="size-3.5" />

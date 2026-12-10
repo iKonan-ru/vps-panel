@@ -96,7 +96,7 @@ export const SERVICES: readonly ServiceDef[] = [
     kind: 'naive',
     binding: 'naive',
     title: 'Прокси для браузера',
-    short: 'Браузер (naive)',
+    short: 'Браузер',
     clientTitle: 'Браузер',
     counters: false,
     install: 'naive',

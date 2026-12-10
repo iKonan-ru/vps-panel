@@ -13,6 +13,7 @@ export function UninstallBlock({
   reason,
   preset,
   part,
+  each,
 }: {
   serverId: string;
   /** Вид сервиса из инвентаря. */
@@ -26,6 +27,8 @@ export function UninstallBlock({
   preset?: Record<string, string>;
   /** Удаление части сервиса той же командой (веб-панель MTProxyL): кнопка рядом. */
   part?: { label: string; preset: Record<string, string> } | undefined;
+  /** Сервис из нескольких экземпляров (AWG): по кнопке на каждый вместо одной главной. */
+  each?: { label: string; preset: Record<string, string> }[] | undefined;
 }) {
   const go = useUninstall();
   return (
@@ -44,16 +47,19 @@ export function UninstallBlock({
               {part.label}
             </Button>
           )}
-          <Button
-            size="sm"
-            variant="danger"
-            disabled={disabled}
-            title={reason}
-            onClick={() => go(serverId, kind, preset)}
-          >
-            <Trash2 className="size-3.5" />
-            Удалить {title}
-          </Button>
+          {(each ?? [{ label: `Удалить ${title}`, preset }]).map((b) => (
+            <Button
+              key={b.label}
+              size="sm"
+              variant="danger"
+              disabled={disabled}
+              title={reason}
+              onClick={() => go(serverId, kind, b.preset)}
+            >
+              <Trash2 className="size-3.5" />
+              {b.label}
+            </Button>
+          ))}
         </div>
       </div>
     </Section>

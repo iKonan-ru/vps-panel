@@ -170,6 +170,7 @@ export function ClientPage() {
               icon: <Trash2 className="size-3.5" />,
               variant: 'danger',
               group: 'danger',
+              menu: true,
               disabled: op.busy || syncing,
               onClick: async () => {
                 const ok = await ask({

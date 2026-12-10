@@ -362,7 +362,7 @@ export function AccountPage() {
               ))}
               {d && d.topIps.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="py-4 text-center text-muted">
+                  <td colSpan={3} className="text-[13px] text-muted">
                     Неудачных попыток не было
                   </td>
                 </tr>
@@ -394,7 +394,7 @@ export function AccountPage() {
               ))}
               {d && d.recent.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="py-4 text-center text-muted">
+                  <td colSpan={4} className="text-[13px] text-muted">
                     Попыток пока нет
                   </td>
                 </tr>

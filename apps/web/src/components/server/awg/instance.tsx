@@ -31,7 +31,6 @@ export function Instance({
   addTitle,
   onSetParams,
   paramsError,
-  onUninstall,
   owner,
   onTraceroute,
   traceError,
@@ -46,23 +45,10 @@ export function Instance({
   /** Смена параметров экземпляра; true - готово, иначе ошибка в paramsError. */
   onSetParams: (profile: string) => Promise<boolean>;
   paramsError: string | null;
-  /** Удаление экземпляра - через команду каталога. */
-  onUninstall: () => void;
   /** Скрытие узла в трассировке: включить, выключить или применить сохранённое повторно. */
   onTraceroute: (enabled: boolean) => void;
   traceError: string | null;
 }) {
-  const uninstall = (
-    <Button
-      variant="link"
-      className="text-xs text-bad"
-      disabled={addDisabled}
-      title={addTitle ?? 'Пользователи экземпляра удалятся вместе с ним'}
-      onClick={onUninstall}
-    >
-      Удалить экземпляр
-    </Button>
-  );
   const [showParams, setShowParams] = useState(false);
   const [changing, setChanging] = useState(false);
   const [onlyOnline, setOnlyOnline] = useState(false);
@@ -89,16 +75,20 @@ export function Instance({
       }
       actions={
         !inst.error && (
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={addDisabled}
-            title={addTitle}
-            onClick={onAdd}
-            label="Добавить пользователя"
-          >
-            <Plus className="size-3.5" />
-          </Button>
+          <>
+            {inst.clients.length > 0 && (
+              <OnlineOnly on={onlyOnline} onChange={setOnlyOnline} count={onlineCount} />
+            )}
+            <Button
+              size="sm"
+              disabled={addDisabled}
+              title={addTitle}
+              onClick={onAdd}
+              label="Добавить пользователя"
+            >
+              <Plus className="size-3.5" />
+            </Button>
+          </>
         )
       }
     >
@@ -107,7 +97,6 @@ export function Instance({
           <Alert tone="bad" className="self-stretch">
             {inst.error}
           </Alert>
-          {uninstall}
         </div>
       ) : (
         <>
@@ -132,16 +121,11 @@ export function Instance({
             </div>
           )}
           {inst.clients.length === 0 ? (
-            <div className="px-4 py-4 text-center text-[13px] text-muted">Клиентов нет</div>
+            <div className="px-4 py-3 text-[13px] text-muted">Клиентов нет</div>
           ) : (
             <>
-              <div className="flex justify-end px-4 pt-3">
-                <OnlineOnly on={onlyOnline} onChange={setOnlyOnline} count={onlineCount} />
-              </div>
               {onlyOnline && onlineCount === 0 && (
-                <div className="px-4 py-4 text-center text-[13px] text-muted">
-                  Сейчас в сети никого
-                </div>
+                <div className="px-4 py-3 text-[13px] text-muted">Сейчас в сети никого</div>
               )}
               <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-4 empty:hidden">
                 {(onlyOnline ? inst.clients.filter(isOnline) : inst.clients).map((c) => {
@@ -190,7 +174,6 @@ export function Instance({
               <Button variant="link" className="text-xs" onClick={() => setShowParams(!showParams)}>
                 {showParams ? 'Скрыть параметры' : `Параметры протокола (${params.length})`}
               </Button>
-              {uninstall}
             </div>
             {showParams && (
               <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 font-mono text-xs">

@@ -322,30 +322,29 @@ export function MtproxylTab({ s }: { s: ServerDetail }) {
         info={'Лимиты, ротация секретов и настройки прокси\u00a0\u2014 в панели MTProxyL'}
         extra={<Chip>{data.secrets?.length ?? 0}</Chip>}
         actions={
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={op.busy || lock.busy}
-            title={lock.reason}
-            onClick={() => setAddOpen(true)}
-            label="Добавить"
-          >
-            <Plus className="size-3.5" />
-          </Button>
+          <>
+            {users.length > 0 && (
+              <OnlineOnly on={onlyOnline} onChange={setOnlyOnline} count={onlineUsers.length} />
+            )}
+            <Button
+              size="sm"
+              disabled={op.busy || lock.busy}
+              title={lock.reason}
+              onClick={() => setAddOpen(true)}
+              label="Добавить"
+            >
+              <Plus className="size-3.5" />
+            </Button>
+          </>
         }
       >
         {/* компактный список: точка состояния и имя; подробности и управление - в окне */}
         {users.length === 0 ? (
-          <div className="px-4 py-4 text-center text-[13px] text-muted">Пользователей нет</div>
+          <div className="px-4 py-3 text-[13px] text-muted">Пользователей нет</div>
         ) : (
           <>
-            <div className="flex justify-end px-4 pt-3">
-              <OnlineOnly on={onlyOnline} onChange={setOnlyOnline} count={onlineUsers.length} />
-            </div>
             {shownUsers.length === 0 && (
-              <div className="px-4 py-4 text-center text-[13px] text-muted">
-                Сейчас в сети никого
-              </div>
+              <div className="px-4 py-3 text-[13px] text-muted">Сейчас в сети никого</div>
             )}
             <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-4 empty:hidden">
               {shownUsers.map((u) => {

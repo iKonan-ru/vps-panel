@@ -112,7 +112,7 @@ export function DockerTab({ s }: { s: ServerDetail }) {
               ))}
               {containers.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-4 text-center text-muted">
+                  <td colSpan={7} className="text-[13px] text-muted">
                     Контейнеров нет
                   </td>
                 </tr>
@@ -128,7 +128,7 @@ export function DockerTab({ s }: { s: ServerDetail }) {
           onLogs={setLogs}
         />
         {containers.length === 0 && (
-          <div className="px-4 py-4 text-center text-muted md:hidden">Контейнеров нет</div>
+          <div className="px-4 py-3 text-[13px] text-muted md:hidden">Контейнеров нет</div>
         )}
       </Section>
 

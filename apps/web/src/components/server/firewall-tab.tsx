@@ -192,7 +192,6 @@ export function FirewallTab({ s }: { s: ServerDetail }) {
                 label: 'Добавить правило',
                 short: 'Правило',
                 icon: <Plus className="size-3.5" />,
-                variant: 'primary',
                 disabled: !canAct,
                 title: lock.reason,
                 onClick: () => setRuleOpen(true),
@@ -228,7 +227,7 @@ export function FirewallTab({ s }: { s: ServerDetail }) {
               ))}
               {rules.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-4 text-center text-muted">
+                  <td colSpan={7} className="text-[13px] text-muted">
                     {fw.ufwActive ? 'Правил нет' : 'Firewall выключен'}
                   </td>
                 </tr>
@@ -258,7 +257,7 @@ export function FirewallTab({ s }: { s: ServerDetail }) {
             </div>
           ))}
           {rules.length === 0 && (
-            <div className="px-4 py-4 text-center text-muted">
+            <div className="px-4 py-3 text-[13px] text-muted">
               {fw.ufwActive ? 'Правил нет' : 'Firewall выключен'}
             </div>
           )}
