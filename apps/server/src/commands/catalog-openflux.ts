@@ -170,12 +170,12 @@ cfg=$(mktemp /root/openflux-cfg-XXXXXX)
 apt_wait
 sh "$OF_INST" apply "$cfg"
 say "Каналы на сервере"
-sh ${INSTALLED} list
+sh "$OF_INST" list
 say "Готово"
 `,
   preflight: `if [ ! -d /run/systemd/system ]; then echo "FAIL|на сервере нет systemd"; fi
 if [ -d "/etc/openflux-node/$OF_CHANNEL" ]; then echo "FAIL|канал $OF_CHANNEL уже есть на сервере"
-elif [ -x ${INSTALLED} ]; then echo "WARN|OpenFlux уже установлен: будет добавлен канал $OF_CHANNEL, остальные не изменятся"
+elif [ -d /etc/openflux-node ]; then echo "WARN|OpenFlux уже установлен: будет добавлен канал $OF_CHANNEL, остальные не изменятся"
 else echo "OK|OpenFlux не установлен"; fi
 case "$(uname -m)" in x86_64|aarch64|armv7l) echo "OK|архитектура $(uname -m)";; *) echo "FAIL|архитектура $(uname -m) не поддерживается";; esac`,
   plan: (a) => [

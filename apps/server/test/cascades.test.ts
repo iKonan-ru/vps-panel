@@ -412,6 +412,23 @@ describe('каскады', () => {
     expect(xui.exit?.clients.has(email)).toBe(false);
   });
 
+  it('плановая сверка: выход без 3X-UI в отчёте агента не опрашивается, хотя токен остался', async () => {
+    const { db, c, xui, done, input } = await setup();
+    await c.create('entry', input);
+    await done();
+    const email = cascadeClientEmail('entry');
+    db.delete(cascades).run();
+    // 3X-UI удалили с выхода: в отчёте агента его нет, сохранённый токен остался
+    db.update(servers)
+      .set({ statusCache: { inventory: { services: [] } } } as never)
+      .where(eq(servers.id, 'exit'))
+      .run();
+    const before = db.select().from(actionLog).all().length;
+    await c.sweepExits();
+    expect(xui.exit?.clients.has(email)).toBe(true);
+    expect(db.select().from(actionLog).all()).toHaveLength(before);
+  });
+
   it('подписка: каскадная ссылка подписана по выходу и стоит после его прямой', async () => {
     const { db, c, done, input } = await setup();
     await c.create('entry', input);

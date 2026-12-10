@@ -1453,15 +1453,17 @@ export class Cascades {
    * Служебные клиенты каскадов на выходах (vp-cascade-...) приводятся к базе: клиент без
    * каскадов удаляется, лишние inbound-ы отвязываются. Так отзываются клиенты, которых не
    * удалось убрать сразу (выход был не в сети при удалении каскада, входа или сервера).
-   * Серверы - все в сети с API-токеном 3X-UI; занятые и те, чей вход сейчас занят, - в
+   * Серверы - все в сети с 3X-UI в отчёте агента и его API-токеном; занятые и те, чей вход сейчас занят, - в
    * следующий раз.
    */
   async sweepExits(): Promise<void> {
     const { db, registry, journal, log } = this.d;
-    const all = db.select({ id: servers.id }).from(servers).all();
+    const all = db.select({ id: servers.id, cache: servers.statusCache }).from(servers).all();
     // email служебного клиента -> вход (сервер в панели)
     const entryOf = new Map(all.map((x) => [cascadeClientEmail(x.id), x.id]));
-    for (const { id } of all) {
+    for (const { id, cache } of all) {
+      // 3X-UI удалён, а токен остался: спрашивать некого
+      if (!cache?.inventory?.services.some((x) => x.kind === 'xui')) continue;
       if (!registry.isOnline(id) || !savedXuiToken(db, this.d.box, id) || busyAction(db, id))
         continue;
       try {
