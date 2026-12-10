@@ -6,17 +6,24 @@ import { Alert } from '@/components/ui/alert';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { useConfirm } from '@/components/ui/confirm';
+import { Input } from '@/components/ui/input';
 import { Presence } from '@/components/ui/presence';
 import { Section } from '@/components/ui/section';
+import { Switch } from '@/components/ui/switch';
 import { TBody, THead, Table } from '@/components/ui/table';
 import { api } from '@/lib/api';
 import { ago, bytes, dateTime } from '@/lib/format';
 import { serverLock } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { BackupInfo, ServerDetail } from '@vps/protocol';
+import {
+  BACKUP_AUTO_KEEP_DEFAULT,
+  BACKUP_AUTO_KEEP_MAX,
+  type BackupInfo,
+  type ServerDetail,
+} from '@vps/protocol';
 import { Archive, ArchiveRestore, Download, Trash2, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 /** Вкладка "Бэкапы": создание, копии этого сервера и восстановление на любой сервер. */
 export function BackupsTab({ s }: { s: ServerDetail }) {
@@ -55,12 +62,20 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
     });
   }
 
-  const components = (b: BackupInfo) =>
-    (b.manifest.components ?? []).map((c) => (
+  const components = (b: BackupInfo) => [
+    ...(b.auto
+      ? [
+          <Chip key="auto" tone="accent" title="Создана автоматически">
+            авто
+          </Chip>,
+        ]
+      : []),
+    ...(b.manifest.components ?? []).map((c) => (
       <Chip key={c.id} title={c.title}>
         {c.id}
       </Chip>
-    ));
+    )),
+  ];
   /** Кнопки бэкапа: в строке таблицы и в карточке на мобиле. */
   const backupActions = (b: BackupInfo) => (
     <ActionBar
@@ -145,6 +160,7 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
           </Button>
         }
       >
+        <AutoBackups serverId={s.id} busy={op.busy} run={op.run} />
         <div className="hidden md:block">
           <Table>
             <THead>
@@ -225,5 +241,83 @@ export function BackupsTab({ s }: { s: ServerDetail }) {
         )}
       </Presence>
     </>
+  );
+}
+
+/** Автоматические копии: раз в сутки, хранить последние N; ручные копии не удаляются. */
+function AutoBackups({
+  serverId,
+  busy,
+  run,
+}: {
+  serverId: string;
+  busy: boolean;
+  run: (fn: () => Promise<unknown>) => Promise<unknown>;
+}) {
+  const qc = useQueryClient();
+  const key = ['backups-auto', serverId];
+  const { data: st, isFetching } = useQuery({
+    queryKey: key,
+    queryFn: () => backupsApi.auto(serverId),
+    refetchInterval: 60_000,
+  });
+  const [keep, setKeep] = useState('');
+  const id = useId();
+  if (!st) return null;
+  const on = st.keep > 0;
+  const value = keep === '' ? String(st.keep || BACKUP_AUTO_KEEP_DEFAULT) : keep;
+  const n = Number(value);
+  const valid = Number.isInteger(n) && n >= 1 && n <= BACKUP_AUTO_KEEP_MAX;
+  const locked = busy || isFetching;
+
+  const save = (next: number) =>
+    run(async () => {
+      await backupsApi.setAuto(serverId, next);
+      setKeep('');
+      // кнопки - только после свежего состояния
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: key }),
+        qc.invalidateQueries({ queryKey: ['backups'] }),
+      ]);
+    });
+
+  return (
+    <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-center gap-3">
+          <Switch
+            checked={on}
+            disabled={locked || (!on && !valid)}
+            label="Автоматические копии"
+            onChange={() => void save(on ? 0 : n)}
+          />
+          <span className="text-[13px]">Автоматические копии</span>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-muted">
+          <label htmlFor={id}>хранить</label>
+          <Input
+            id={id}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={BACKUP_AUTO_KEEP_MAX}
+            value={value}
+            disabled={locked}
+            onChange={(e) => setKeep(e.target.value)}
+            className="h-7 w-20 px-2 text-[13px]"
+          />
+          {on && keep !== '' && n !== st.keep && (
+            <Button size="sm" disabled={locked || !valid} onClick={() => void save(n)}>
+              Сохранить
+            </Button>
+          )}
+        </div>
+        <span className="text-xs text-muted">
+          раз в сутки
+          {on && st.lastAt && <>, последняя {ago(st.lastAt)}</>}
+        </span>
+      </div>
+      {on && st.error && <Alert tone="bad">Последняя попытка не удалась: {st.error}</Alert>}
+    </div>
   );
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 
 	"github.com/iKonan-ru/vps-panel/apps/agent/internal/backup"
 	"github.com/iKonan-ru/vps-panel/apps/agent/internal/command"
@@ -82,6 +83,22 @@ func taskOps(panelURL string) map[string]op {
 			p.Hostname = metrics.Host(Version).Hostname
 			p.Agent = Version
 			return backup.Create(ctx, p, out)
+		}),
+		"backup.read": typed(func(_ context.Context, p struct {
+			ID     string `json:"id"`
+			Offset int64  `json:"offset"`
+			Size   int    `json:"size"`
+		}, _ stream) (any, error) {
+			data, eof, err := backup.Read(p.ID, p.Offset, p.Size)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"data": base64.StdEncoding.EncodeToString(data), "eof": eof}, nil
+		}),
+		"backup.drop": typed(func(_ context.Context, p struct {
+			ID string `json:"id"`
+		}, _ stream) (any, error) {
+			return done(backup.Drop(p.ID))
 		}),
 		"backup.restore": typed(func(ctx context.Context, p backup.RestoreParams, out stream) (any, error) {
 			if err := backup.CheckPanelURL(p.DownloadURL, panelURL); err != nil {

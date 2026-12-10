@@ -179,6 +179,15 @@ const STEPS: ((sqlite: Database.Database) => void)[] = [
     if (!cols.some((c) => c.name === 'apps'))
       sqlite.exec("alter table gclient add column apps text not null default '{}'");
   },
+  // 31: автоматические копии сервера - только добавление столбцов
+  (sqlite) => {
+    const srv = sqlite.prepare('pragma table_info(server)').all() as { name: string }[];
+    if (!srv.some((c) => c.name === 'backup_keep'))
+      sqlite.exec('alter table server add column backup_keep integer not null default 0');
+    const bk = sqlite.prepare('pragma table_info(backup)').all() as { name: string }[];
+    if (!bk.some((c) => c.name === 'auto'))
+      sqlite.exec('alter table backup add column auto integer not null default 0');
+  },
 ];
 
 /** Шаги, которых база ещё не видела, - по порядку, каждый с отметкой версии. */

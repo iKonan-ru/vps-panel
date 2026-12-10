@@ -118,6 +118,10 @@ type CreateParams struct {
 	Agent      string   `json:"agent"`
 	// Setup - снимок набора сервера от панели, кладётся в manifest.json как есть.
 	Setup json.RawMessage `json:"setup,omitempty"`
+	// Hold - вместо загрузки оставить архив у агента под этим именем: панель заберёт его
+	// кусками по каналу (backup.read) и удалит (backup.drop). Канал живёт, даже когда новые
+	// соединения с сервера до панели не проходят.
+	Hold string `json:"hold,omitempty"`
 }
 
 // maxSetup - предел снимка набора: это несколько строк JSON, не данные.
@@ -136,6 +140,10 @@ func Create(ctx context.Context, p CreateParams, stream func(channel, chunk stri
 	if len(chosen) == 0 {
 		return nil, errors.New("на сервере нечего сохранять: нет 3X-UI, WDTT, MTProxyL, Amnezia и сертификатов")
 	}
+	if p.Hold != "" && !holdID.MatchString(p.Hold) {
+		return nil, errors.New("неверное имя архива")
+	}
+	sweepHeld()
 	tmpDir, err := os.MkdirTemp("/var/tmp", "vps-backup-")
 	if err != nil {
 		return nil, err
@@ -229,6 +237,11 @@ func Create(ctx context.Context, p CreateParams, stream func(channel, chunk stri
 			return nil, err
 		}
 		log("== загружено")
+	}
+	if p.Hold != "" {
+		if err := os.Rename(archive, heldPath(p.Hold)); err != nil {
+			return nil, err
+		}
 	}
 	return &man, nil
 }

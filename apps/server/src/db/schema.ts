@@ -101,6 +101,8 @@ export const servers = sqliteTable('server', {
   xuiExcluded: text('xui_excluded', { mode: 'json' }).$type<number[]>().notNull().default([]),
   /** Адрес сервера в конфигах людей (имя под A-записью); null - host (IP). */
   clientHost: text('client_host'),
+  /** Автоматические копии раз в сутки: сколько хранить; 0 - выключены. */
+  backupKeep: integer('backup_keep').notNull().default(0),
   /** Последний снимок состояния от агента (Inventory + метрики), JSON. */
   statusCache: text('status_cache', { mode: 'json' }).$type<StatusCache>(),
 });
@@ -147,6 +149,8 @@ export const backups = sqliteTable('backup', {
   createdAt: text('created_at').notNull().default(now),
   size: integer('size').notNull().default(0),
   sha256: text('sha256').notNull().default(''),
+  /** Создана автоматически: такие копии сверх числа "хранить" удаляются, ручные - нет. */
+  auto: integer('auto', { mode: 'boolean' }).notNull().default(false),
   manifest: text('manifest', { mode: 'json' })
     .$type<Record<string, unknown>>()
     .notNull()

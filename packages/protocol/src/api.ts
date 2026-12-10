@@ -366,8 +366,23 @@ export interface BackupInfo {
   createdAt: string;
   size: number;
   sha256: string;
+  /** Создана по расписанию (автоматические копии сервера). */
+  auto: boolean;
   /** setup - состав сервисов: по нему копию разворачивает настройка сервера. */
   manifest: { components?: BackupComponent[]; setup?: unknown };
+}
+
+/** Сколько автоматических копий хранить: по умолчанию при включении и предел. */
+export const BACKUP_AUTO_KEEP_DEFAULT = 7;
+export const BACKUP_AUTO_KEEP_MAX = 60;
+
+/** Автоматические копии сервера: раз в сутки, хранить keep последних; keep 0 - выключены. */
+export interface BackupAuto {
+  keep: number;
+  /** Последняя автоматическая копия этого сервера. */
+  lastAt: string | null;
+  /** Последняя попытка не удалась: текст ошибки (до следующей удачной). */
+  error: string | null;
 }
 
 // ---- Безопасность и firewall ----

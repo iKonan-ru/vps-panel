@@ -12,7 +12,7 @@ import { open } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PassThrough, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import type { BackupInfo } from '@vps/protocol';
+import { BACKUP_AUTO_KEEP_MAX, type BackupAuto, type BackupInfo } from '@vps/protocol';
 import { desc, eq, isNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -22,7 +22,8 @@ import type { Db } from '../db/index.js';
 import { backups, servers } from '../db/schema.js';
 import { actionJournal } from '../lib/action-journal.js';
 import { readArchiveManifest } from '../lib/backup-archive.js';
-import type { BackupRestorer } from '../lib/backup-restore.js';
+import type { AutoBackups } from '../lib/backup-auto.js';
+import { type BackupRestorer, MAX_BACKUP_BYTES } from '../lib/backup-restore.js';
 import type { BackupSetup } from '../lib/backup-setup.js';
 import { newId } from '../lib/ids.js';
 import {
@@ -33,9 +34,6 @@ import {
   opensslDecryptStream,
 } from '../lib/panel-backup.js';
 import type { UiHub } from '../lib/ui-hub.js';
-
-/** Предел архива бэкапа: тело - поток, bodyLimit Fastify его не ограничивает. */
-const MAX_BACKUP_BYTES = 2 * 1024 * 1024 * 1024;
 
 /**
  * Бэкапы конфигов сервисов. Агент собирает архив и загружает его в панель по
@@ -50,11 +48,12 @@ export async function backupRoutes(
     registry: AgentRegistry;
     hub: UiHub;
     restorer: BackupRestorer;
+    auto: AutoBackups;
     /** Пароль резервных копий ("Настройки" - "Резервная копия"): им шифруются скачанные копии. */
     password: () => string | null;
   },
 ) {
-  const { db, env, registry, hub, restorer, password } = opts;
+  const { db, env, registry, hub, restorer, auto, password } = opts;
   const noPassword = () =>
     Object.assign(
       new Error(
@@ -100,6 +99,26 @@ export async function backupRoutes(
         .all()
         .map((b) => ({ ...b, manifest: b.manifest as BackupInfo['manifest'] })),
   );
+
+  /** Автоматические копии сервера: сколько хранить (0 - выключены), последняя, ошибка. */
+  app.get('/api/servers/:id/backups/auto', async (req, reply): Promise<BackupAuto | undefined> => {
+    const { id } = z.object({ id: z.string() }).parse(req.params);
+    const row = db.select({ id: servers.id }).from(servers).where(eq(servers.id, id)).get();
+    if (!row) return reply.code(404).send({ error: 'сервер не найден' });
+    return auto.status(id);
+  });
+
+  app.put('/api/servers/:id/backups/auto', async (req, reply): Promise<BackupAuto | undefined> => {
+    const { id } = z.object({ id: z.string() }).parse(req.params);
+    const { keep } = z
+      .object({ keep: z.number().int().min(0).max(BACKUP_AUTO_KEEP_MAX) })
+      .parse(req.body);
+    const row = db.select({ id: servers.id }).from(servers).where(eq(servers.id, id)).get();
+    if (!row) return reply.code(404).send({ error: 'сервер не найден' });
+    auto.setKeep(id, keep);
+    hub.broadcast({ type: 'server.changed', serverId: id });
+    return auto.status(id);
+  });
 
   /** Создать: агент архивирует и загружает; действие в журнале со стримом. */
   app.post('/api/servers/:id/backups', async (req, reply) => {
@@ -346,9 +365,7 @@ export async function backupRoutes(
 
   app.delete('/api/backups/:bid', async (req, reply) => {
     const { bid } = z.object({ bid: z.string() }).parse(req.params);
-    const res = await db.delete(backups).where(eq(backups.id, bid)).returning({ id: backups.id });
-    if (res.length === 0) return reply.code(404).send({ error: 'резервная копия не найдена' });
-    if (existsSync(file(bid))) unlinkSync(file(bid));
+    if (!restorer.remove(bid)) return reply.code(404).send({ error: 'резервная копия не найдена' });
     return { ok: true };
   });
 

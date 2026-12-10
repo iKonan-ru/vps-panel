@@ -9,6 +9,7 @@ import type { Env } from '../src/config.js';
 import { type Db, createDb } from '../src/db/index.js';
 import { backups, servers } from '../src/db/schema.js';
 import { readArchiveManifest } from '../src/lib/backup-archive.js';
+import { AutoBackups } from '../src/lib/backup-auto.js';
 import { BackupRestorer } from '../src/lib/backup-restore.js';
 import { V3_MAGIC, opensslEncrypt } from '../src/lib/panel-backup.js';
 import { backupRoutes } from '../src/routes/backups.js';
@@ -79,12 +80,21 @@ describe('загрузка файла копии', () => {
     const env = { DATA_DIR: dir, PANEL_PUBLIC_URL: 'https://panel.example.com' } as unknown as Env;
     const registry = { isOnline: () => true } as unknown as AgentRegistry;
     const a = Fastify();
+    const restorer = new BackupRestorer(db, env, registry);
     await a.register(backupRoutes, {
       db,
       env,
       registry,
       hub: { broadcast: () => {} } as never,
-      restorer: new BackupRestorer(db, env, registry),
+      restorer,
+      auto: new AutoBackups({
+        db,
+        registry,
+        journal: {} as never,
+        restorer,
+        hub: { broadcast: () => {} },
+        notify: async () => null,
+      }),
       password: () => pass,
     });
     return a;

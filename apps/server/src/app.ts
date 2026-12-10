@@ -20,6 +20,7 @@ import { actionLog, servers } from './db/schema.js';
 import { actionJournal, onActionFinished } from './lib/action-journal.js';
 import { initiator } from './lib/action-lock.js';
 import { AppReleases } from './lib/apps.js';
+import { AutoBackups } from './lib/backup-auto.js';
 import { BackupRestorer } from './lib/backup-restore.js';
 import { Cascades } from './lib/cascades.js';
 import { catalogRunner } from './lib/catalog-runner.js';
@@ -280,12 +281,25 @@ export async function buildApp(opts: AppOptions) {
   await app.register(commandRoutes, { db, env, registry, hub, box, certs: panelCerts });
   await app.register(accessRoutes, { db, box });
   const restorer = new BackupRestorer(db, env, registry);
+  // автоматические копии серверов: раз в сутки у включивших, сбой - событие serverBackupFail
+  const autoBackups = new AutoBackups({
+    db,
+    registry,
+    journal,
+    restorer,
+    hub,
+    notify: async (serverId, text) =>
+      (await telegram.wants('serverBackupFail', serverId))
+        ? telegram.send(text, { meta: { event: 'serverBackupFail', serverId } })
+        : null,
+  });
   await app.register(backupRoutes, {
     db,
     env,
     registry,
     hub,
     restorer,
+    auto: autoBackups,
     // пароль резервных копий общий с копией панели; спрашивается при запросе, когда panelBackups
     // уже создан
     password: () => panelBackups.password(),
@@ -500,6 +514,7 @@ export async function buildApp(opts: AppOptions) {
       ruReach.forget(id);
       void serviceUpdates.forget(id);
       setup.forget(id);
+      autoBackups.forget(id);
       void exitsAfterServerRemoved(exitDeps, xraySpares, id);
       void cascades?.forget(id);
     }),
@@ -540,6 +555,7 @@ export async function buildApp(opts: AppOptions) {
     app.log,
   );
   stops.push(panelBackups.start());
+  stops.push(autoBackups.start());
   // расширение Firefox: подпись ключом addons.mozilla.org из Настроек, новая версия - сама
   const firefox = new FirefoxSigner(db, box, env, app.log);
   stops.push(firefox.start());

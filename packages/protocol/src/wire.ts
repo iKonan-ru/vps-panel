@@ -65,6 +65,8 @@ export const AgentMethodSchema = z.enum([
   'command.cancel',
   'backup.detect',
   'backup.create',
+  'backup.read',
+  'backup.drop',
   'backup.restore',
   'disk.cleanup.scan',
   'ssh.port.pick',

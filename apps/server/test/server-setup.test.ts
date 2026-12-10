@@ -65,6 +65,8 @@ let cmdServers: string[];
 const ok = (obj: unknown) => ({ status: 200, data: { success: true, obj } });
 const registry = {
   isOnline: (_id: string) => true,
+  // архив свежей копии - прежней загрузкой по токену (агент без backup.read)
+  supports: () => false,
   isUpdating: () => false,
   get: () => undefined,
   latestMetrics: () => undefined,

@@ -112,6 +112,7 @@ export function notifyButtons(n: NotifyInfo, level: BotLevel, ref: (v: string) =
       if (act) rows.push([{ text: 'Перезагрузить', data: cb('rb', sid) }]);
       break;
     case 'connsUnknown':
+    case 'serverBackupFail':
       rows.push([server]);
       break;
     case 'loginFails':

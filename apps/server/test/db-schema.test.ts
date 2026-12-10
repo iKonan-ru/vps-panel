@@ -42,7 +42,7 @@ describe('database schema', () => {
       createDb(dir);
       createDb(dir);
       const db = new Database(join(dir, 'panel.db'), { readonly: true });
-      expect(db.pragma('user_version', { simple: true })).toBe(30);
+      expect(db.pragma('user_version', { simple: true })).toBe(31);
       db.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -63,7 +63,7 @@ describe('database schema', () => {
       raw.close();
       createDb(dir);
       const db = new Database(join(dir, 'panel.db'), { readonly: true });
-      expect(db.pragma('user_version', { simple: true })).toBe(30);
+      expect(db.pragma('user_version', { simple: true })).toBe(31);
       expect(db.prepare('select name, color from tag order by rowid').all()).toEqual([
         { name: 'fi', color: 'sky' },
         { name: 'vpn main', color: 'orange' },
@@ -102,7 +102,7 @@ describe('database schema', () => {
       raw.close();
       createDb(dir);
       const db = new Database(join(dir, 'panel.db'), { readonly: true });
-      expect(db.pragma('user_version', { simple: true })).toBe(30);
+      expect(db.pragma('user_version', { simple: true })).toBe(31);
       expect(
         db
           .prepare(
@@ -138,10 +138,39 @@ describe('database schema', () => {
       raw.close();
       createDb(dir);
       const db = new Database(join(dir, 'panel.db'), { readonly: true });
-      expect(db.pragma('user_version', { simple: true })).toBe(30);
+      expect(db.pragma('user_version', { simple: true })).toBe(31);
       expect(db.prepare('select login, display_name from admin').get()).toEqual({
         login: 'boss',
         display_name: '',
+      });
+      db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('шаг 31: база версии 30 получает настройки автоматических копий, данные на месте', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vps-s31-'));
+    try {
+      createDb(dir);
+      const raw = new Database(join(dir, 'panel.db'));
+      raw.exec('alter table server drop column backup_keep');
+      raw.exec('alter table backup drop column auto');
+      raw.exec("insert into server (id, name, host) values ('s', 'Alpha', '203.0.113.5')");
+      raw.exec("insert into backup (id, server_id, size) values ('b', 's', 10)");
+      raw.pragma('user_version = 30');
+      raw.close();
+      createDb(dir);
+      const db = new Database(join(dir, 'panel.db'), { readonly: true });
+      expect(db.pragma('user_version', { simple: true })).toBe(31);
+      expect(db.prepare('select name, backup_keep from server').get()).toEqual({
+        name: 'Alpha',
+        backup_keep: 0,
+      });
+      expect(db.prepare('select id, size, auto from backup').get()).toEqual({
+        id: 'b',
+        size: 10,
+        auto: 0,
       });
       db.close();
     } finally {
@@ -160,7 +189,7 @@ describe('database schema', () => {
       raw.close();
       createDb(dir);
       const db = new Database(join(dir, 'panel.db'), { readonly: true });
-      expect(db.pragma('user_version', { simple: true })).toBe(30);
+      expect(db.pragma('user_version', { simple: true })).toBe(31);
       expect(db.prepare('select name, apps from gclient').get()).toEqual({
         name: 'Иван',
         apps: '{}',
@@ -181,7 +210,7 @@ describe('database schema', () => {
       raw.close();
       createDb(dir);
       const db = new Database(join(dir, 'panel.db'), { readonly: true });
-      expect(db.pragma('user_version', { simple: true })).toBe(30);
+      expect(db.pragma('user_version', { simple: true })).toBe(31);
       expect(columnsOf(join(dir, 'panel.db'), 'bot_state')).toContain('expires_at');
       db.close();
     } finally {
@@ -199,7 +228,7 @@ describe('database schema', () => {
       raw.close();
       createDb(dir);
       const db = new Database(join(dir, 'panel.db'), { readonly: true });
-      expect(db.pragma('user_version', { simple: true })).toBe(30);
+      expect(db.pragma('user_version', { simple: true })).toBe(31);
       expect(columnsOf(join(dir, 'panel.db'), 'vless_cascade')).toContain('exit_inbound_id');
       db.close();
     } finally {
@@ -219,7 +248,7 @@ describe('database schema', () => {
       raw.close();
       createDb(dir);
       const db = new Database(join(dir, 'panel.db'), { readonly: true });
-      expect(db.pragma('user_version', { simple: true })).toBe(30);
+      expect(db.pragma('user_version', { simple: true })).toBe(31);
       expect(db.prepare('select host, client_host from server').get()).toEqual({
         host: '203.0.113.1',
         client_host: null,
