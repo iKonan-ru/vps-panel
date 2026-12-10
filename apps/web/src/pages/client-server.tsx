@@ -293,7 +293,8 @@ function ServiceCard({
   if (b.state === 'error')
     rows.push([
       'Синхронизация',
-      <span key="sync" className="text-bad">
+      // обрезка - самим красным текстом: многоточие строки Facts было бы белым
+      <span key="sync" className="block truncate text-bad" title={b.error ?? undefined}>
         {b.error}
       </span>,
     ]);

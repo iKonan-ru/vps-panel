@@ -142,10 +142,17 @@ export function XuiTab({ s }: { s: ServerDetail }) {
           value={data.active ? 'Работает' : 'Остановлена'}
           tone={data.active ? 'ok' : 'bad'}
           note={
-            <>
-              {data.version || '?'}, база {data.db === 'postgres' ? 'PostgreSQL' : 'sqlite'}
-              {!data.enabled && <span className="text-warn">, без автозапуска</span>}
-            </>
+            // цветная часть - своим элементом: многоточие обрезки серое у серого текста, а
+            // предупреждение видно целиком
+            <span className="flex min-w-0">
+              <span className="min-w-0 truncate">
+                {data.version || '?'}, база {data.db === 'postgres' ? 'PostgreSQL' : 'sqlite'}
+                {!data.enabled && ','}
+              </span>
+              {!data.enabled && (
+                <span className="shrink-0 whitespace-pre text-warn"> без автозапуска</span>
+              )}
+            </span>
           }
         />
         <MetricCard

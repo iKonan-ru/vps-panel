@@ -72,9 +72,11 @@ export function HostingCard({ serverId, hosting }: { serverId: string; hosting: 
                   ({perMonth(h.price, h.currency, h.billingMonths)})
                 </span>
               )}
+              {/* запятая - цветом суммы, цветная - только сама дата оплаты */}
+              {h.nextPaymentAt && ', '}
               {h.nextPaymentAt && (
                 <span className={paymentSoon(days) ? 'text-warn' : 'text-muted'}>
-                  {', следующая '}
+                  {'следующая '}
                   {dateShort(h.nextPaymentAt)}
                   {paymentSoon(days) && ` (${daysWord(days)})`}
                 </span>

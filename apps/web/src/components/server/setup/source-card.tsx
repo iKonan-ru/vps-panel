@@ -129,8 +129,9 @@ export function SourceCard({
 
   return (
     <Card className="flex flex-col gap-3 p-4">
-      {/* на телефоне - только названия в ряд: пояснения в три строки заняли бы пол-экрана */}
-      <div className="grid grid-cols-3 gap-2 max-sm:[&>button>span:last-child]:hidden">
+      {/* на телефоне - только названия в ряд, по центру, как переключатель: пояснения в три
+          строки заняли бы пол-экрана */}
+      <div className="grid grid-cols-3 gap-2 max-sm:[&>button]:items-center max-sm:[&>button]:p-2.5 max-sm:[&>button]:text-center max-sm:[&>button>span:last-child]:hidden">
         <ModeCard
           active={mode === 'empty'}
           disabled={off}

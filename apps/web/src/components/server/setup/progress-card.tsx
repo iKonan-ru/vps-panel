@@ -53,6 +53,34 @@ export function ProgressCard({
   const running = !progress.finishedAt;
   const failed = progress.finishedAt ? progress.steps.find((x) => x.state === 'failed') : undefined;
   const done = progress.steps.filter((x) => x.state === 'done').length;
+  const buttons = running ? null : failed ? (
+    <>
+      <Button size="sm" onClick={onEdit} label="Изменить параметры" short="Параметры">
+        <Pencil className="size-3.5" />
+      </Button>
+      <Button
+        size="sm"
+        variant="primary"
+        disabled={disabled}
+        title={title ?? `Продолжить с шага \u00ab${failed.title}\u00bb`}
+        onClick={() => onContinue(failed.id)}
+        label="Продолжить"
+        short="Продолжить"
+      >
+        <RotateCcw className="size-3.5" />
+      </Button>
+    </>
+  ) : (
+    <>
+      <Button size="sm" onClick={onEdit} label="Настроить заново" short="Заново">
+        <RotateCcw className="size-3.5" />
+      </Button>
+      <ButtonLink to="/servers/$id" params={{ id: serverId }} size="sm" variant="primary">
+        К серверу
+        <ArrowRight className="size-3.5" />
+      </ButtonLink>
+    </>
+  );
   return (
     <Section
       title="Ход настройки"
@@ -79,36 +107,9 @@ export function ProgressCard({
           </span>
         </>
       }
-      actions={
-        running ? null : failed ? (
-          <>
-            <Button size="sm" onClick={onEdit} label="Изменить параметры" short="Параметры">
-              <Pencil className="size-3.5" />
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={disabled}
-              title={title ?? `Продолжить с шага \u00ab${failed.title}\u00bb`}
-              onClick={() => onContinue(failed.id)}
-              label="Продолжить"
-              short="Продолжить"
-            >
-              <RotateCcw className="size-3.5" />
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button size="sm" onClick={onEdit} label="Настроить заново" short="Заново">
-              <RotateCcw className="size-3.5" />
-            </Button>
-            <ButtonLink to="/servers/$id" params={{ id: serverId }} size="sm" variant="primary">
-              К серверу
-              <ArrowRight className="size-3.5" />
-            </ButtonLink>
-          </>
-        )
-      }
+      // на телефоне кнопки - строкой под шагами во всю ширину: в шапке рядом с заголовком им
+      // тесно, и "Ход настройки" переносился
+      actions={buttons && <div className="flex gap-2 max-md:hidden">{buttons}</div>}
     >
       <ol className="flex flex-col gap-2 px-4 py-3 text-[13px]">
         {progress.steps.map((x) => {
@@ -136,6 +137,11 @@ export function ProgressCard({
           );
         })}
       </ol>
+      {buttons && (
+        <div className="flex gap-2 border-t border-border px-4 py-3 md:hidden [&>*]:flex-1">
+          {buttons}
+        </div>
+      )}
       <div className="border-t border-border px-4 py-3">
         {running || showOutput ? (
           <ActionCard bare status={false} title={null} actionId={progress.actionId} />

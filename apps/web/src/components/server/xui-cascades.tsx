@@ -169,15 +169,22 @@ export function XuiCascades({
                   .filter(Boolean)
                   .join(', ')}
                 {/* выход не отвечает (Telegram ушёл на другие) или путь не прошёл проверку */}
+                {/* запятая - цветом строки, красное - только само состояние */}
                 {c.telegramDown ? (
-                  <span className="text-bad">{', выход не отвечает'}</span>
+                  <>
+                    {', '}
+                    <span className="text-bad">выход не отвечает</span>
+                  </>
                 ) : (
                   c.telegram &&
                   c.telegramCheck &&
                   !c.telegramCheck.ok && (
-                    <span className="text-bad" title={c.telegramCheck.error ?? ''}>
-                      {', не проходит'}
-                    </span>
+                    <>
+                      {', '}
+                      <span className="text-bad" title={c.telegramCheck.error ?? ''}>
+                        не проходит
+                      </span>
+                    </>
                   )
                 )}
               </div>

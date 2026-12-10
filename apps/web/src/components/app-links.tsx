@@ -4,16 +4,17 @@ import { Link } from '@tanstack/react-router';
 import type { AppLink, AppOs } from '@vps/protocol';
 
 /** Ссылка на файл или магазин: переход и копирование, чтобы переслать клиенту. */
-export function AppLinkButton({ link }: { link: AppLink }) {
+export function AppLinkButton({ link, wide }: { link: AppLink; wide?: boolean }) {
   const title = [link.version, link.note].filter(Boolean).join(', ');
   return (
     <LinkButton
       href={link.url}
+      wide={Boolean(wide)}
       title={title || link.url}
       copyTitle={`Скопировать ссылку: ${link.label}`}
     >
       {link.label}
-      {link.version && <span className="font-normal text-muted">{link.version}</span>}
+      {link.version && <span className="truncate font-normal text-muted">{link.version}</span>}
     </LinkButton>
   );
 }

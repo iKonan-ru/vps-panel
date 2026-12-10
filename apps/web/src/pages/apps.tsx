@@ -64,22 +64,20 @@ export function AppsPage() {
           title={app.name}
           extra={<span className="text-xs text-muted">{app.purpose}</span>}
         >
+          {/* платформа - колонкой слева (на телефоне - над ссылками), ссылки - сеткой одной
+              ширины, пояснение - всегда под своей кнопкой: ряды не скачут от числа ссылок */}
           {app.platforms.map((p) => (
             <div
               key={p.os}
-              className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-3 last:border-b-0"
+              className="grid gap-x-4 gap-y-2 border-b border-border px-4 py-3 last:border-b-0 md:grid-cols-[112px_minmax(0,1fr)]"
             >
-              <div className="w-28 shrink-0 text-[13px] font-medium">{p.title}</div>
-              <div className="flex min-w-0 grow flex-wrap items-center gap-2">
-                {/* кнопка не сжимается; пояснение, которому не хватает места, - строкой ниже,
-                    а не поверх кнопки */}
+              <div className="text-[13px] font-medium md:pt-1.5">{p.title}</div>
+              <div className="grid gap-x-2 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">
                 {p.links.map((l) => (
-                  <span key={l.url} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="shrink-0">
-                      <AppLinkButton link={l} />
-                    </span>
-                    {l.note && <span className="min-w-0 text-xs text-muted">{l.note}</span>}
-                  </span>
+                  <div key={l.url} className="flex min-w-0 flex-col gap-1">
+                    <AppLinkButton link={l} wide />
+                    {l.note && <span className="text-xs text-muted">{l.note}</span>}
+                  </div>
                 ))}
               </div>
             </div>

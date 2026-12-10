@@ -214,9 +214,12 @@ export function ServerCard({ s, i = 0, tag, onTag }: { s: ServerSummary; i?: num
           </div>
         )}
         <ServerTags tags={s.tags} onPick={onTag} active={tag} />
-        <div className="flex flex-wrap items-center gap-1.5">
-          <ServiceChips services={s.services} links={s.panelLinks} max={3} />
-        </div>
+        {/* в карточке без сервисов строки нет совсем, а не прочерк */}
+        {s.services.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ServiceChips services={s.services} links={s.panelLinks} max={3} />
+          </div>
+        )}
         <AttentionChips s={s} mobile />
       </Card>
     </div>
