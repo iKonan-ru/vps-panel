@@ -20,7 +20,12 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
     <Fragment key={`${c.label}-${i}`}>
       {i > 0 && <span className="shrink-0">/</span>}
       {c.to ? (
-        <Link to={c.to} className="shrink-0 hover:text-text">
+        // раздел (первое звено) не сжимается, имена в середине пути - обрезаются
+        <Link
+          to={c.to}
+          title={c.label}
+          className={i === 0 ? 'shrink-0 hover:text-text' : 'min-w-0 truncate hover:text-text'}
+        >
           {c.label}
         </Link>
       ) : (
@@ -30,7 +35,10 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
   ));
   return (
     <>
-      <nav aria-label="Путь" className="hidden items-center gap-2 text-sm text-muted md:flex">
+      <nav
+        aria-label="Путь"
+        className="hidden min-w-0 items-center gap-2 text-sm text-muted md:flex"
+      >
         {trail}
       </nav>
       {el &&

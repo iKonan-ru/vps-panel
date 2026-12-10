@@ -23,6 +23,10 @@ interface Check {
 }
 
 /** Адрес в конфигах клиентов - IP или имя: с именем смена IP не трогает конфиги людей. */
+
+/** Запись DNS под адрес сервера: IPv6 - AAAA, IPv4 - A. */
+const dnsRecord = (host: string) => (host.includes(':') ? 'AAAA' : 'A');
+
 export function ClientHostCard({ serverId }: { serverId: string }) {
   const { data } = useQuery({
     queryKey: ['client-host', serverId],
@@ -49,8 +53,8 @@ export function ClientHostCard({ serverId }: { serverId: string }) {
         {named && <span className="text-muted">, указывает на {data.host}</span>}
         {!named && (
           <div className="mt-1 text-xs text-muted">
-            Надёжнее имя, например <span className="font-mono">{data.suggestion}</span> с A-записью
-            на {data.host}
+            Надёжнее имя, например <span className="font-mono">{data.suggestion}</span> с{' '}
+            {dnsRecord(data.host)}-записью на {data.host}
           </div>
         )}
       </div>
@@ -102,7 +106,7 @@ function ClientHostForm({
       <Field
         label="Имя в конфигах клиентов"
         htmlFor="ch-name"
-        hint={`A-запись должна указывать на ${data.host}, проверка через публичные DNS`}
+        hint={`${dnsRecord(data.host)}-запись должна указывать на ${data.host}, проверка через публичные DNS`}
       >
         <div className="flex gap-2">
           <Input

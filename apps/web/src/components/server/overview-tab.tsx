@@ -123,6 +123,8 @@ export function OverviewTab({ s, onTab }: { s: ServerDetail; onTab?: (tab: strin
                 search={{ server: s.id }}
                 size="sm"
                 label="Установить сервис"
+                disabled={!canAct}
+                title={canAct ? undefined : (lock.reason ?? 'Сервер не в сети')}
               >
                 <Plus className="size-3.5" />
               </ButtonLink>
@@ -187,7 +189,8 @@ export function OverviewTab({ s, onTab }: { s: ServerDetail; onTab?: (tab: strin
                       }}
                       size="icon-sm"
                       variant="ghost"
-                      title="Удалить с сервера"
+                      disabled={!canAct}
+                      title={canAct ? 'Удалить с сервера' : (lock.reason ?? 'Сервер не в сети')}
                       aria-label="Удалить с сервера"
                     >
                       <Trash2 className="size-3.5 text-bad" />

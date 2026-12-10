@@ -135,11 +135,13 @@ export function applyView(list: GClientRow[], servers: GServer[], v: ClientsView
     const y = by(b);
     const cmp =
       typeof x === 'string' && typeof y === 'string'
-        ? x.localeCompare(y, 'ru')
+        ? x.localeCompare(y, 'ru', { numeric: true })
         : Number(x) - Number(y);
     // при равенстве - новые сверху, затем по имени: порядок не прыгает между обновлениями
     return (
-      cmp * dir || b.createdAt.localeCompare(a.createdAt) || a.name.localeCompare(b.name, 'ru')
+      cmp * dir ||
+      b.createdAt.localeCompare(a.createdAt) ||
+      a.name.localeCompare(b.name, 'ru', { numeric: true })
     );
   });
 }

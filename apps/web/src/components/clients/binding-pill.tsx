@@ -79,19 +79,19 @@ export function BindingPill({
   );
   if (onOpen)
     return (
-      <Button size="sm" onClick={onOpen} title={`${title}; ${opens} и QR`}>
+      <Button size="sm" className="max-w-full" onClick={onOpen} title={`${title}; ${opens} и QR`}>
         {dot}
-        {label}
-        <QrCodeIcon className="size-3.5 text-muted" />
+        <span className="min-w-0 truncate">{label}</span>
+        <QrCodeIcon className="size-3.5 shrink-0 text-muted" />
       </Button>
     );
   return (
     <span
       title={title}
-      className="inline-flex h-7.5 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[13px]"
+      className="inline-flex h-7.5 max-w-full items-center gap-1.5 rounded-lg border border-border px-2.5 text-[13px]"
     >
       {dot}
-      {label}
+      <span className="min-w-0 truncate">{label}</span>
     </span>
   );
 }

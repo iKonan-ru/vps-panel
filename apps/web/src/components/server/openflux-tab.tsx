@@ -14,6 +14,7 @@ import { LoadState } from '@/components/ui/placeholder';
 import { QrCode } from '@/components/ui/qr-code';
 import { Section } from '@/components/ui/section';
 import { api } from '@/lib/api';
+import { unitState } from '@/lib/docker';
 import { ago } from '@/lib/format';
 import { showAction } from '@/lib/server-actions';
 import { serverLock } from '@/lib/servers';
@@ -159,7 +160,9 @@ export function OpenfluxTab({ s }: { s: ServerDetail }) {
                   {active ? (
                     <Chip tone="ok">работает</Chip>
                   ) : c.enabled ? (
-                    <Chip tone="bad">{c.state}</Chip>
+                    <Chip tone={c.state === 'activating' ? 'warn' : 'bad'}>
+                      {unitState(c.state)}
+                    </Chip>
                   ) : (
                     <Chip tone="muted">выключен</Chip>
                   )}

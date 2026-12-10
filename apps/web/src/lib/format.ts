@@ -144,7 +144,8 @@ export function bytes(n: number): string {
   const units = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
   let i = 0;
   let v = n;
-  while (v >= 1024 && i < units.length - 1) {
+  // 1000-1023 единиц - уже следующая единица: "1,0 ГБ", а не "1000 МБ"
+  while (v >= 999.5 && i < units.length - 1) {
     v /= 1024;
     i++;
   }

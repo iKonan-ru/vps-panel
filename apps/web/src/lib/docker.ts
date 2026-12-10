@@ -12,6 +12,23 @@ export const stateTitle: Record<Container['state'], string> = {
   dead: 'сбой',
 };
 
+/** Состояние контейнера для плашки: незнакомое - как есть. */
+export const containerState = (state: string) =>
+  (stateTitle as Record<string, string | undefined>)[state] ?? state;
+
+/** Состояние службы systemd (ActiveState) по-русски; незнакомое - как есть. */
+export function unitState(state: string): string {
+  const t: Record<string, string> = {
+    active: 'работает',
+    inactive: 'остановлен',
+    failed: 'сбой',
+    activating: 'запускается',
+    deactivating: 'останавливается',
+    reloading: 'перезагружается',
+  };
+  return t[state] ?? state;
+}
+
 const UNITS: Record<string, [string, string, string]> = {
   second: ['секунду', 'секунды', 'секунд'],
   minute: ['минуту', 'минуты', 'минут'],

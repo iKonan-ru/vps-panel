@@ -306,7 +306,7 @@ export function ClientPage() {
                 >
                   {list[0]?.serverName}
                 </Link>
-                <ServerOrigin id={serverId} className="pt-1 sm:pt-0" />
+                <ServerOrigin id={serverId} className="pt-1 sm:max-w-full sm:truncate sm:pt-0" />
                 <ServerOnlineMark serverId={serverId} live={live} />
               </div>
               <div className="flex min-w-0 grow flex-col gap-1.5">

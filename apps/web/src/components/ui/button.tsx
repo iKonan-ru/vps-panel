@@ -47,7 +47,8 @@ export function buttonClass({
   return cn(
     // нажатие - кнопка вдавливается; рамка фокуса подходит к кнопке (outline-offset 4 -> 2)
     'inline-flex shrink-0 items-center whitespace-nowrap rounded-lg font-medium outline-offset-4 transition-[color,background-color,border-color,box-shadow,scale,translate,filter,outline-offset] duration-150 ease-out not-disabled:active:scale-[0.97]',
-    'disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2',
+    // ButtonLink с disabled - ссылка без href и с aria-disabled: тот же вид, что у кнопки
+    'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2',
     sizes[size],
     variants[variant],
     labelled && compact[size],

@@ -46,12 +46,19 @@ export function HostingCard({ serverId, hosting }: { serverId: string; hosting: 
       {empty ? (
         <div className="text-[13px] text-muted">Не заполнено</div>
       ) : (
-        <div className="grid grid-cols-[120px_1fr] items-baseline gap-x-3 gap-y-2 text-[13px]">
+        <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-[13px]">
           <Row label="Провайдер">
             {/* на узком экране кнопка - значками у правого края, подпись - на широком */}
-            <span className="flex items-center gap-2">
-              <span className="min-w-0 grow break-words md:grow-0">{h.provider || '-'}</span>
-              {h.providerUrl && <LinkButton href={h.providerUrl} label="Панель хостера" />}
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="min-w-0 break-words">{h.provider || '-'}</span>
+              {/* "Открыть", как у сервисов: "Панель хостера" не помещалась в узкую колонку */}
+              {h.providerUrl && (
+                <LinkButton
+                  href={h.providerUrl}
+                  label="Открыть"
+                  title={`Панель хостера: ${h.providerUrl}`}
+                />
+              )}
             </span>
           </Row>
           {h.providerServerName && <Row label="Сервер у хостера">{h.providerServerName}</Row>}

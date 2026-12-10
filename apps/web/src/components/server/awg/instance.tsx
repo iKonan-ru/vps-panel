@@ -16,6 +16,7 @@ import { Section } from '@/components/ui/section';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/cn';
+import { containerState } from '@/lib/docker';
 import { cap } from '@/lib/format';
 import type { GOwner } from '@vps/protocol';
 import { deviceOf } from '@vps/protocol';
@@ -83,7 +84,7 @@ export function Instance({
               {versionTitles[inst.version] ?? inst.version}
             </Chip>
           )}
-          {inst.state !== 'running' && <Chip tone="bad">{inst.state}</Chip>}
+          {inst.state !== 'running' && <Chip tone="bad">{containerState(inst.state)}</Chip>}
         </>
       }
       actions={
