@@ -71,6 +71,9 @@ function useActionStream(actionId: string, onFinished: ((exitCode: number) => vo
             missing,
             text: missing ? 'Действие не найдено в журнале' : cap(e.message),
           });
+          // конца не будет: без итога ждущие его кнопки остались бы заблокированными, а "Скрыть"
+          // у действия, что держит страницу (holds), не появилось бы
+          if (missing) finish(-1);
         });
     const un = subscribe((ev) => {
       // сокет переподключился: события за время обрыва (в том числе конец) потеряны

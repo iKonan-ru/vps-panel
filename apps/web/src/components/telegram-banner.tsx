@@ -1,6 +1,6 @@
 import { Alert } from '@/components/ui/alert';
 import { api } from '@/lib/api';
-import { ago } from '@/lib/format';
+import { uptime } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { TgHealthView } from '@vps/protocol';
@@ -15,8 +15,10 @@ function useTgHealth() {
 
 /** " уже 15 мин" - сколько не доходит; только что - пусто. */
 export function failingFor(since: string | null): string {
-  const a = ago(since);
-  return a && a !== 'только что' ? ` уже ${a.replace(' назад', '')}` : '';
+  // длительность, а не "когда": ago дальше суток говорит "вчера"
+  if (!since) return '';
+  const sec = (Date.now() - new Date(since).getTime()) / 1000;
+  return sec < 60 ? '' : ` уже ${uptime(sec)}`;
 }
 
 /** Плашка, пока уведомления в Telegram не доходят: с какого времени и почему; ведёт в настройки. */

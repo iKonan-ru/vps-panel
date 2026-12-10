@@ -15,7 +15,7 @@ import { QrCode } from '@/components/ui/qr-code';
 import { Section } from '@/components/ui/section';
 import { api } from '@/lib/api';
 import { unitState } from '@/lib/docker';
-import { ago } from '@/lib/format';
+import { uptime } from '@/lib/format';
 import { showAction } from '@/lib/server-actions';
 import { serverLock } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
@@ -63,6 +63,10 @@ const transportTitle: Record<string, string> = {
 };
 
 /** Вкладка OpenFlux: каналы ноды (ключ и транспорты); пользователей и статистики у ноды нет. */
+
+/** Сколько секунд прошло с момента iso. */
+const secondsSince = (iso: string) => (Date.now() - new Date(iso).getTime()) / 1000;
+
 export function OpenfluxTab({ s }: { s: ServerDetail }) {
   const owner = useOwners(s.id);
   const qc = useQueryClient();
@@ -177,7 +181,7 @@ export function OpenfluxTab({ s }: { s: ServerDetail }) {
                     .sort((a, b) => b.priority - a.priority)
                     .map((t) => transportTitle[t.type] ?? t.type)
                     .join(', ')}
-                  {active && c.since && `, работает ${ago(c.since).replace(' назад', '')}`}
+                  {active && c.since && `, работает ${uptime(secondsSince(c.since))}`}
                   {c.memoryMb > 0 && `, ${c.memoryMb}\u00a0МБ`}
                 </div>
               </div>
