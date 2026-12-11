@@ -16,7 +16,7 @@ import { dateShort, daysUntil, daysWord, money, paymentSoon, perMonth } from '@/
 import { useAction } from '@/lib/use-action';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Hosting } from '@vps/protocol';
-import { Pencil } from 'lucide-react';
+import { Check, Pencil } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -31,6 +31,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 /** Блок "Хостинг" с редактированием в диалоге. */
 export function HostingCard({ serverId, hosting }: { serverId: string; hosting: Hosting }) {
   const [open, setOpen] = useState(false);
+  const qc = useQueryClient();
+  const paid = useAction();
   const h = hosting;
   const days = daysUntil(h.nextPaymentAt);
   const empty = !h.provider && !h.providerServerName && !h.country && h.price === null && !h.notes;
@@ -39,10 +41,29 @@ export function HostingCard({ serverId, hosting }: { serverId: string; hosting: 
       <div className="flex items-center">
         <div className="font-semibold">Хостинг</div>
         <div className="grow" />
+        {/* платёж скоро: внесён - дата на период вперёд, напоминание и жёлтая дата уходят */}
+        {paymentSoon(days) && (
+          <Button
+            size="sm"
+            className="mr-2"
+            disabled={paid.busy}
+            onClick={() =>
+              void paid.run(async () => {
+                await actions.serverPaid(serverId);
+                await qc.invalidateQueries({ queryKey: ['servers'] });
+              })
+            }
+            label="Оплачено"
+            short="Оплачено"
+          >
+            <Check className="size-3.5" />
+          </Button>
+        )}
         <Button size="sm" onClick={() => setOpen(true)} label="Изменить">
           <Pencil className="size-3.5" />
         </Button>
       </div>
+      {paid.error && <Alert tone="bad">{paid.error}</Alert>}
       {empty ? (
         <div className="text-[13px] text-muted">Не заполнено</div>
       ) : (

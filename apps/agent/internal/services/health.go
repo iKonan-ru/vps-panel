@@ -8,7 +8,9 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/iKonan-ru/vps-panel/apps/agent/internal/firewall"
 	"github.com/iKonan-ru/vps-panel/apps/agent/internal/proto"
@@ -70,8 +72,39 @@ func unitActive(ctx context.Context, unit string) string {
 
 // mtproxyDown - порт прокси MTProxyL никто не слушает (telemt в docker или бинарником).
 func mtproxyDown(ctx context.Context, port int) bool {
-	return port > 0 && !firewall.TCPListening(ctx, port)
+	return settle("mtproxyl", port > 0 && !firewall.TCPListening(ctx, port))
 }
+
+// downSettle - сколько сервис должен пролежать, чтобы считаться упавшим. Снимок сразу после
+// перезапуска (обновление MTProxyL с "Обзора", перезагрузка сервера) застаёт сервис ещё не
+// поднявшимся: "не работает" висело до проверки через 30 с, а руками его не убрать. Настоящее
+// падение панель увидит через минуту (проверка раз в 30 с), Telegram и так ждёт 2 минуты.
+const downSettle = 45 * time.Second
+
+var (
+	downMu    sync.Mutex
+	downSince = map[string]time.Time{}
+)
+
+// settle - лежит ли сервис key дольше downSettle; down - лежит ли сейчас. Проверка раз в 30 с
+// (Health) и снимок спрашивают одно и то же по одному ключу: состояние у них общее.
+func settle(key string, down bool) bool {
+	downMu.Lock()
+	defer downMu.Unlock()
+	if !down {
+		delete(downSince, key)
+		return false
+	}
+	since, ok := downSince[key]
+	if !ok {
+		downSince[key] = time.Now()
+		return false
+	}
+	return time.Since(since) >= downSettle
+}
+
+// containerSettled - контейнер сервиса лежит дольше downSettle.
+func containerSettled(c proto.Container) bool { return settle("container:"+c.Name, containerDown(c)) }
 
 // wgDownIfaces - интерфейсы WireGuard/AWG, которые должны подниматься при загрузке
 // (wg-quick@<имя> или awg-quick@<имя> включён), а сейчас не подняты.
@@ -87,10 +120,9 @@ func wgDownIfaces(ctx context.Context) []string {
 			if strings.HasPrefix(name, "wdtt") {
 				continue
 			}
-			if _, err := os.Stat(filepath.Join("/sys/class/net", name)); err == nil {
-				continue
-			}
-			if strings.TrimSpace(shell.Out(ctx, "systemctl", "is-enabled", d.unit+name)) == "enabled" {
+			_, err := os.Stat(filepath.Join("/sys/class/net", name))
+			raw := err != nil && strings.TrimSpace(shell.Out(ctx, "systemctl", "is-enabled", d.unit+name)) == "enabled"
+			if settle("wg:"+name, raw) {
 				down = append(down, name)
 			}
 		}
@@ -121,18 +153,18 @@ func Reported() string {
 // "wg0", "wg-easy"): агент проверяет его раз в 30 с и при изменении сразу шлёт снимок.
 func Health(ctx context.Context, containers []proto.Container) string {
 	var down []string
-	if XuiInstalled() && XrayState(ctx).Down() {
+	if settle("xui", XuiInstalled() && XrayState(ctx).Down()) {
 		down = append(down, "xui")
 	}
 	if mtproxyDown(ctx, MtproxyPort()) {
 		down = append(down, "mtproxyl")
 	}
 	for _, c := range containers {
-		if isServiceContainer(c.Name) && containerDown(c) {
+		if isServiceContainer(c.Name) && containerSettled(c) {
 			down = append(down, c.Name)
 		}
 	}
-	if wdttInstalled() && unitActive(ctx, "wdtt") != "active" {
+	if settle("wdtt", wdttInstalled() && unitActive(ctx, "wdtt") != "active") {
 		down = append(down, "wdtt")
 	}
 	down = append(down, wgDownIfaces(ctx)...)

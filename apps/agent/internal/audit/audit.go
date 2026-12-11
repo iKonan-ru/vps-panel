@@ -135,16 +135,23 @@ func Run(ctx context.Context, fw proto.FirewallState, containers []proto.Contain
 	if !shell.Has("fail2ban-client") {
 		addURL("high", "fail2ban не установлен", "установить fail2ban", "fix:fail2ban")
 	} else {
-		a.Fail2banRunning = shell.Out(ctx, "systemctl", "is-active", "fail2ban") == "active"
-		if !a.Fail2banRunning {
+		// перезапуск (обновление панели перезапускает fail2ban своего сервера): снимок в эти
+		// секунды видел "не запущен" и "нет jail для sshd", и замечание висело до следующего
+		// снимка через 5 минут; jail пока не загрузились - не знаем, а не "нет"
+		state := shell.Out(ctx, "systemctl", "is-active", "fail2ban")
+		restarting := state == "activating" || state == "deactivating" || state == "reloading"
+		a.Fail2banRunning = state == "active" || restarting
+		out, code, err := shell.Output(ctx, "fail2ban-client", "status")
+		m := regexp.MustCompile(`Jail list:\s*(.*)`).FindStringSubmatch(out)
+		ready := err == nil && code == 0 && m != nil
+		switch {
+		case restarting:
+		case state != "active":
 			addURL("high", "fail2ban не запущен", "запустить fail2ban", "fix:fail2ban")
-		} else {
-			out := shell.Out(ctx, "fail2ban-client", "status")
-			if m := regexp.MustCompile(`Jail list:\s*(.*)`).FindStringSubmatch(out); m != nil {
-				for _, j := range strings.Split(m[1], ",") {
-					if j = strings.TrimSpace(j); j != "" {
-						a.Fail2banJails = append(a.Fail2banJails, j)
-					}
+		case ready:
+			for _, j := range strings.Split(m[1], ",") {
+				if j = strings.TrimSpace(j); j != "" {
+					a.Fail2banJails = append(a.Fail2banJails, j)
 				}
 			}
 			if !slices.Contains(a.Fail2banJails, "sshd") {

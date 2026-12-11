@@ -201,6 +201,7 @@ func Compute(ctx context.Context, cfg Config) (*State, error) {
 		// sshd нет - 22; есть, но sshd -T не отработал вовремя - порт неизвестен
 		sshp = 22
 		if shell.Has("sshd") {
+			sshd.Prepare()
 			out, _, err := shell.Output(ctx, "sshd", "-T")
 			if err != nil {
 				return nil, err

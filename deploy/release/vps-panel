@@ -377,8 +377,18 @@ install_fail2ban() {
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fail2ban iptables >/dev/null ||
       { warn "fail2ban не поставился - защита входа в панель от перебора выключена"; return 0; }
   }
-  cp "$ROOT/fail2ban-panel.conf" /etc/fail2ban/filter.d/vps-panel.conf
-  sed -e "s|__CADDY_LOG__|$log|" -e "s|__DATA__|$DATA|" "$ROOT/fail2ban-panel.jail" >/etc/fail2ban/jail.d/vps-panel.conf
+  local jail filter
+  jail="$(sed -e "s|__CADDY_LOG__|$log|" -e "s|__DATA__|$DATA|" "$ROOT/fail2ban-panel.jail")"
+  filter="$(cat "$ROOT/fail2ban-panel.conf")"
+  # те же правила и jail работает - без перезапуска: он на секунды убирает все jail (и sshd),
+  # и снимок агента в это время видел "нет jail для sshd" до следующего через 5 минут
+  if [ "$jail" = "$(cat /etc/fail2ban/jail.d/vps-panel.conf 2>/dev/null)" ] &&
+    [ "$filter" = "$(cat /etc/fail2ban/filter.d/vps-panel.conf 2>/dev/null)" ] &&
+    fail2ban-client status vps-panel >/dev/null 2>&1; then
+    return 0
+  fi
+  printf '%s\n' "$filter" >/etc/fail2ban/filter.d/vps-panel.conf
+  printf '%s\n' "$jail" >/etc/fail2ban/jail.d/vps-panel.conf
   if [ -f "$log" ]; then
     systemctl restart fail2ban && echo "fail2ban: jail vps-panel включён" || warn "fail2ban не перезапустился: journalctl -u fail2ban"
   else

@@ -109,7 +109,11 @@ export function ServersPage() {
                   <th>Сервер</th>
                   <th>Оплата</th>
                   <th>Состояние</th>
-                  <th>Сервисы и замечания</th>
+                  <th className="hidden xl:table-cell">Ресурсы</th>
+                  <th>
+                    Сервисы<span className="xl:hidden"> и замечания</span>
+                  </th>
+                  <th className="hidden xl:table-cell">Замечания</th>
                 </tr>
               </thead>
               <tbody>

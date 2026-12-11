@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysToPayment, rollPaymentDate } from '../src/lib/billing.js';
+import { daysToPayment, nextPeriod, rollPaymentDate } from '../src/lib/billing.js';
 
 const at = (s: string) => new Date(s).getTime();
 
@@ -33,6 +33,17 @@ describe('rollPaymentDate', () => {
     expect(rollPaymentDate('2026-01-31T00:00:00.000Z', 1, at('2026-02-02T00:00:00Z'))).toBe(
       '2026-02-28T00:00:00.000Z',
     );
+  });
+});
+
+describe('nextPeriod', () => {
+  it('ровно на период от даты, даже будущей', () => {
+    expect(nextPeriod('2027-01-15T00:00:00.000Z', 1)).toBe('2027-02-15T00:00:00.000Z');
+    expect(nextPeriod('2027-01-15T00:00:00.000Z', 3)).toBe('2027-04-15T00:00:00.000Z');
+    expect(nextPeriod('2027-01-31T00:00:00.000Z', 1)).toBe('2027-02-28T00:00:00.000Z');
+  });
+  it('нераспознанная дата - null', () => {
+    expect(nextPeriod('не дата', 1)).toBeNull();
   });
 });
 

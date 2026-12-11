@@ -33,7 +33,8 @@ export function LinkButton({
   const web = /^https?:/i.test(href);
   const safe = isSafeHref(href);
   const iconCls = size === 'sm' ? 'size-3.5' : 'size-4';
-  const cls = cn('min-w-0 rounded-r-none', wide && 'grow justify-center');
+  // wide - и сжимается (у кнопки shrink-0): длинная версия обрезается, а не вылезает за кнопку
+  const cls = cn('min-w-0 rounded-r-none', wide && 'shrink grow justify-center');
   return (
     // без wide не сжимается: иначе рядом с длинным текстом ширина менялась бы от строки к строке
     <span className={cn('inline-flex', wide ? 'flex w-full min-w-0' : 'shrink-0')}>
@@ -47,7 +48,7 @@ export function LinkButton({
           title={title ?? href}
           className={cls}
         >
-          <ExternalLink className={iconCls} />
+          <ExternalLink className={cn(iconCls, 'shrink-0')} />
           {children}
         </ButtonAnchor>
       ) : (

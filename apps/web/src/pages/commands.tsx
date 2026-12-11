@@ -1,6 +1,6 @@
 import { ActionStatusChip } from '@/components/action-output';
 import { MobileActions } from '@/components/mobile-actions';
-import { useServerLabel } from '@/components/server-origin';
+import { ServerOrigin, useServerLabel } from '@/components/server-origin';
 import { Alert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -31,6 +31,7 @@ export function CommandsPage() {
   const { data: servers } = useServers();
   const label = useServerLabel();
   const names = new Map((servers ?? []).map((s) => [s.id, label(s.id, s.name)]));
+  const plainNames = new Map((servers ?? []).map((s) => [s.id, s.name]));
   // команда запускается на сервере: без серверов кнопки ведут в форму без выбора
   const noServers = servers?.length === 0;
   const [q, setQ] = useState('');
@@ -215,14 +216,17 @@ export function CommandsPage() {
                 <tr key={r.id}>
                   <td className="whitespace-nowrap text-muted">{ago(r.startedAt)}</td>
                   <td>
-                    {r.serverId && names.has(r.serverId) ? (
-                      <Link
-                        to="/servers/$id"
-                        params={{ id: r.serverId }}
-                        className="hover:text-accent"
-                      >
-                        {names.get(r.serverId)}
-                      </Link>
+                    {r.serverId && plainNames.has(r.serverId) ? (
+                      <>
+                        <Link
+                          to="/servers/$id"
+                          params={{ id: r.serverId }}
+                          className="hover:text-accent"
+                        >
+                          {plainNames.get(r.serverId)}
+                        </Link>
+                        <ServerOrigin id={r.serverId} className="block" />
+                      </>
                     ) : (
                       <span className="text-muted">удалён</span>
                     )}

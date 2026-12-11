@@ -51,8 +51,8 @@ export function ActionsTable({
                           className="hover:text-accent"
                         >
                           {serverNames.get(r.serverId)}
-                        </Link>{' '}
-                        <ServerOrigin id={r.serverId} />
+                        </Link>
+                        <ServerOrigin id={r.serverId} className="block" />
                       </>
                     ) : (
                       <span className="text-muted">удалён</span>

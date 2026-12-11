@@ -84,7 +84,7 @@ func openflux(ctx context.Context) (proto.Service, bool) {
 			s.Ports = append(s.Ports, strconv.Itoa(c.Port)+"/tcp "+c.Name)
 		}
 		list = append(list, map[string]any{"channel": c.Name, "port": c.Port, "state": c.State, "enabled": c.Enabled})
-		if c.down() {
+		if settle("openflux:"+c.Name, c.down()) {
 			down = append(down, "канал "+c.Name+": "+c.State)
 		}
 	}
@@ -101,7 +101,7 @@ func openflux(ctx context.Context) (proto.Service, bool) {
 func openfluxDown(ctx context.Context) []string {
 	var down []string
 	for _, c := range openfluxChannels(ctx) {
-		if c.down() {
+		if settle("openflux:"+c.Name, c.down()) {
 			down = append(down, "openflux:"+c.Name)
 		}
 	}

@@ -3,6 +3,7 @@ package services
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/iKonan-ru/vps-panel/apps/agent/internal/proto"
 )
@@ -52,5 +53,20 @@ func TestMarkDown(t *testing.T) {
 	markDown(&ok, false, "служба wdtt: active")
 	if ok.Details["down"] != false || ok.Details["downReason"] != nil {
 		t.Fatalf("работающему сервису причина не нужна: %v", ok.Details)
+	}
+}
+
+func TestSettle(t *testing.T) {
+	if settle("test", true) {
+		t.Fatal("только что упавший - ещё не упавший")
+	}
+	downMu.Lock()
+	downSince["test"] = time.Now().Add(-downSettle)
+	downMu.Unlock()
+	if !settle("test", true) {
+		t.Fatal("лежит дольше downSettle - упал")
+	}
+	if settle("test", false) || settle("test", true) {
+		t.Fatal("поднялся - отсчёт заново")
 	}
 }

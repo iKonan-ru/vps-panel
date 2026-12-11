@@ -49,18 +49,15 @@ function Cell({
     return (
       // сервер не в сети - неактивная кнопка без ссылки вокруг
       online ? (
-        // ссылкой, не кнопкой: пустых ячеек десятки, ряд одинаковых кнопок забивал таблицу
         <ButtonLink
           to="/commands/$id"
           params={{ id: install }}
           search={{ server: serverId, run: undefined, tab: undefined }}
           size="sm"
-          variant="ghost"
-          className="text-muted hover:text-accent"
-          title={installHint ? `Установить: ${installHint}` : 'Установить'}
+          title={installHint}
         >
           <Download className="size-3.5" />
-          установить
+          Установить
         </ButtonLink>
       ) : (
         <span className="text-xs text-muted" title="Сервер не в сети">

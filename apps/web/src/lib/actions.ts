@@ -66,6 +66,9 @@ export const actions = {
   reboot: (id: string, confirmName: string) =>
     api<{ ok: boolean }>(`/api/servers/${id}/reboot`, { method: 'POST', json: { confirmName } }),
   log: (id: string) => api<ActionRow[]>(`/api/servers/${id}/actions`),
+  /** "Оплачено": следующий платёж - на период вперёд. */
+  serverPaid: (id: string) =>
+    api<{ nextPaymentAt: string }>(`/api/servers/${id}/paid`, { method: 'POST' }),
   patchServer: (id: string, patch: unknown) =>
     api<{ ok: boolean }>(`/api/servers/${id}`, { method: 'PATCH', json: patch }),
   deleteServer: (id: string) => api<{ ok: boolean }>(`/api/servers/${id}`, { method: 'DELETE' }),

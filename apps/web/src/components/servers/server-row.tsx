@@ -45,11 +45,16 @@ function PayCell({ s }: { s: ServerSummary }) {
   );
 }
 
-function Resources({ s }: { s: ServerSummary }) {
+function Resources({ s, className }: { s: ServerSummary; className?: string }) {
   const m = s.metrics;
   if (!m || s.status !== 'online') return null;
   return (
-    <div className="mt-2 grid w-fit grid-cols-[32px_auto] items-center gap-x-1.5 gap-y-0.5 whitespace-nowrap text-[11px] text-muted">
+    <div
+      className={cn(
+        'grid w-fit grid-cols-[32px_auto] items-center gap-x-1.5 gap-y-0.5 whitespace-nowrap text-[11px] text-muted',
+        className,
+      )}
+    >
       <span>CPU</span>
       <Bar pct={m.cpuPercent} />
       <span>RAM</span>
@@ -118,35 +123,36 @@ export function ServerRow({ s, i = 0, tag, onTag }: { s: ServerSummary; i?: numb
       <td>
         <PayCell s={s} />
       </td>
+      {/* статус и клиенты - одним рядом, числа - строкой с переносом: колонка не выше имени */}
       <td>
-        <ServerStatusChip s={s} />
-        {/* всегда со своей строки: рядом со статусом плашка то помещалась, то переносилась */}
-        <div className="mt-1.5 flex empty:hidden">
+        {/* ширину держит обёртка: у ячейки рядом с колонкой w-full ширина не действует */}
+        <div className="flex min-w-[210px] flex-wrap items-center gap-1.5">
+          <ServerStatusChip s={s} />
           <ClientsChip s={s} />
         </div>
-        {s.status === 'online' && (
-          <div className="mt-1 text-xs text-muted empty:hidden">
-            <ConnsCount m={s.metrics} />
-          </div>
-        )}
         {s.metrics && s.status === 'online' && (
-          <div className="mt-0.5 whitespace-nowrap text-xs text-muted">
-            аптайм {uptime(s.metrics.uptimeSec)}
+          <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted">
+            <ConnsCount m={s.metrics} />
+            <span className="whitespace-nowrap">аптайм {uptime(s.metrics.uptimeSec)}</span>
+            <RuRtt s={s} />
           </div>
         )}
-        <div className="mt-0.5 text-xs text-muted empty:hidden">
-          <RuRtt s={s} />
-        </div>
+        <Resources s={s} className="mt-2 xl:hidden" />
+      </td>
+      {/* до 1280 шесть колонок не помещаются: ресурсы - в "Состоянии", замечания - под сервисами */}
+      <td className="hidden xl:table-cell">
         <Resources s={s} />
       </td>
-      {/* сервисы и то, что требует внимания, - одной колонкой: таблица помещается от 1024 */}
       <td className="w-full min-w-[180px]">
         <div className="flex flex-wrap items-center gap-1.5">
           <ServiceChips services={s.services} links={s.panelLinks} />
         </div>
-        <div className="mt-2 empty:hidden">
+        <div className="mt-2 empty:hidden xl:hidden">
           <AttentionChips s={s} />
         </div>
+      </td>
+      <td className="hidden min-w-[200px] xl:table-cell">
+        <AttentionChips s={s} />
       </td>
     </tr>
   );

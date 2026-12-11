@@ -64,19 +64,20 @@ export function AppsPage() {
           title={app.name}
           extra={<span className="text-xs text-muted">{app.purpose}</span>}
         >
-          {/* платформа - колонкой слева (на телефоне - над ссылками), ссылки - сеткой одной
-              ширины, пояснение - всегда под своей кнопкой: ряды не скачут от числа ссылок */}
+          {/* платформа - колонкой слева (на телефоне - над ссылками), ссылки - одной ширины
+              (на телефоне - по тексту, не уже 160px), пояснение - под своей кнопкой и ширину
+              ей не задаёт: ряды не скачут */}
           {app.platforms.map((p) => (
             <div
               key={p.os}
               className="grid gap-x-4 gap-y-2 border-b border-border px-4 py-3 last:border-b-0 md:grid-cols-[112px_minmax(0,1fr)]"
             >
               <div className="text-[13px] font-medium md:pt-1.5">{p.title}</div>
-              <div className="grid gap-x-2 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="flex flex-wrap gap-x-2 gap-y-2.5">
                 {p.links.map((l) => (
-                  <div key={l.url} className="flex min-w-0 flex-col gap-1">
+                  <div key={l.url} className="flex min-w-40 max-w-full flex-col gap-1 sm:w-60">
                     <AppLinkButton link={l} wide />
-                    {l.note && <span className="text-xs text-muted">{l.note}</span>}
+                    {l.note && <span className="w-0 min-w-full text-xs text-muted">{l.note}</span>}
                   </div>
                 ))}
               </div>

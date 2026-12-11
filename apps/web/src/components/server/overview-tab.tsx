@@ -145,14 +145,12 @@ export function OverviewTab({ s, onTab }: { s: ServerDetail; onTab?: (tab: strin
                   <Box className="size-4" />
                 </div>
                 <div className="min-w-0 grow">
-                  <div className="font-medium">
+                  {/* отступы - промежутком, не margin: плашка, ушедшая на вторую строку, стоит
+                      ровно под названием */}
+                  <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 font-medium">
                     {sv.title}
-                    {sv.version && <span className="ml-1.5 text-xs text-muted">{sv.version}</span>}
-                    {sv.details?.down === true && (
-                      <Chip tone="bad" className="ml-1.5">
-                        не работает
-                      </Chip>
-                    )}
+                    {sv.version && <span className="text-xs text-muted">{sv.version}</span>}
+                    {sv.details?.down === true && <Chip tone="bad">не работает</Chip>}
                   </div>
                   {/* на телефоне описание - не длиннее двух строк (у OpenFlux портов десятки),
                       целиком - в подсказке */}

@@ -30,3 +30,8 @@ export function rollPaymentDate(iso: string, months: number, now = Date.now()): 
 export function daysToPayment(iso: string, now = Date.now()): number {
   return Math.round((dayStart(new Date(iso).getTime()) - dayStart(now)) / DAY);
 }
+
+/** Дата на один период (billingMonths месяцев) позже iso: "Оплачено". null - дата не распознана. */
+export function nextPeriod(iso: string, months: number): string | null {
+  return rollPaymentDate(iso, months, new Date(iso).getTime());
+}

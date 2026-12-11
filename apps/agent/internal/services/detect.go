@@ -52,7 +52,7 @@ func Detect(ctx context.Context, containers []proto.Container, publicIP string, 
 	for _, c := range containers {
 		if strings.Contains(c.Name, "wg-easy") {
 			s := proto.Service{Kind: "wg-easy", Title: "wg-easy", Ports: c.Published, Details: map[string]any{"container": c.Name, "state": c.State}}
-			markDown(&s, containerDown(c), "контейнер "+c.Name+": "+c.State)
+			markDown(&s, containerSettled(c), "контейнер "+c.Name+": "+c.State)
 			out = append(out, s)
 		}
 	}
@@ -352,7 +352,7 @@ func xui(ctx context.Context, info *XuiInfo, publicIP string) (proto.Service, bo
 	if xs.Error != "" {
 		reason = "ошибка xray: " + xs.Error
 	}
-	markDown(&s, xs.Down(), reason)
+	markDown(&s, settle("xui", xs.Down()), reason)
 	if v := shell.Out(ctx, "sh", "-c", "/usr/local/x-ui/x-ui -v 2>/dev/null | head -1"); v != "" {
 		s.Version = v
 	}
@@ -505,7 +505,7 @@ func amnezia(containers []proto.Container) []proto.Service {
 			Ports:   c.Published,
 			Details: map[string]any{"container": c.Name, "state": c.State},
 		}
-		markDown(&s, containerDown(c), "контейнер "+c.Name+": "+c.State)
+		markDown(&s, containerSettled(c), "контейнер "+c.Name+": "+c.State)
 		out = append(out, s)
 	}
 	return out
@@ -530,7 +530,7 @@ func wdtt(ctx context.Context, publicIP string) (proto.Service, bool) {
 	}
 	if wdttInstalled() {
 		st := unitActive(ctx, "wdtt")
-		markDown(&s, st != "active", "служба wdtt: "+st)
+		markDown(&s, settle("wdtt", st != "active"), "служба wdtt: "+st)
 	}
 	// веб-панели у WDTT нет: admin API - JSON и только на 127.0.0.1, к нему ходит панель через агента
 	return s, true

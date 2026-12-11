@@ -18,7 +18,7 @@ import type { Env } from '../config.js';
 import type { Db } from '../db/index.js';
 import { actionLog, servers } from '../db/schema.js';
 import { installCommand, issueRegistration, latestAgentVersion } from '../lib/agent-dist.js';
-import { rollPaymentDate } from '../lib/billing.js';
+import { nextPeriod, rollPaymentDate } from '../lib/billing.js';
 import type { ConnsHub } from '../lib/conns-hub.js';
 import { newId } from '../lib/ids.js';
 import { panelAddresses } from '../lib/panel-host.js';
@@ -190,6 +190,20 @@ export async function serverRoutes(
     if (res.length === 0) return reply.code(404).send({ error: 'сервер не найден' });
     hub.broadcast({ type: 'server.changed', serverId: id });
     return { ok: true };
+  });
+
+  // "Оплачено": дата следующего платежа - на период вперёд от указанной (не от сегодня): платёж
+  // за этот период внесён, напоминание и жёлтая дата уходят до следующего
+  app.post('/api/servers/:id/paid', async (req, reply) => {
+    const { id } = z.object({ id: z.string() }).parse(req.params);
+    const row = db.select().from(servers).where(eq(servers.id, id)).get();
+    if (!row) return reply.code(404).send({ error: 'сервер не найден' });
+    if (!row.nextPaymentAt) return reply.code(400).send({ error: 'дата оплаты не указана' });
+    const next = nextPeriod(row.nextPaymentAt, row.billingMonths);
+    if (!next) return reply.code(400).send({ error: 'дата оплаты не распознана' });
+    db.update(servers).set({ nextPaymentAt: next }).where(eq(servers.id, id)).run();
+    hub.broadcast({ type: 'server.changed', serverId: id });
+    return { nextPaymentAt: next };
   });
 
   app.delete('/api/servers/:id', async (req, reply) => {
