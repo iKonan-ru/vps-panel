@@ -26,6 +26,14 @@ export function rollPaymentDate(iso: string, months: number, now = Date.now()): 
   return new Date(t).toISOString();
 }
 
+/** Дата платежа (полночь UTC) для текста: день.месяц, в другом году - и год. */
+export function shortDate(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  const dm = `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  return d.getUTCFullYear() === now.getUTCFullYear() ? dm : `${dm}.${d.getUTCFullYear()}`;
+}
+
 /** Сколько календарных дней (UTC) до даты платежа: 0 - сегодня, 1 - завтра. */
 export function daysToPayment(iso: string, now = Date.now()): number {
   return Math.round((dayStart(new Date(iso).getTime()) - dayStart(now)) / DAY);

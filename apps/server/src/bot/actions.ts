@@ -11,6 +11,7 @@ import type {
   WatchList,
   XuiInboundRow,
 } from '@vps/protocol';
+import { shortDate } from '../lib/billing.js';
 import { esc, tgWhen } from '../lib/telegram.js';
 import { RESTART, UPDATE } from './notify-buttons.js';
 import { ApiError, type PanelApi } from './panel-api.js';
@@ -196,6 +197,32 @@ const ACTIONS: Record<string, Make> = {
       run: async () => {
         const r = await d.api.post<ServerReach>(`/api/servers/${enc(s.id)}/reach/check`);
         return { screen: reachView({ s, r }, { now: d.now(), panelUrl: '', ref: (v) => v }) };
+      },
+    };
+  },
+  // "Оплачено" из напоминания: дата - на период вперёд, как кнопкой в карточке "Хостинг"
+  // a1 - дата из напоминания (ГГГГММДД): в панели уже другая - платёж отмечен
+  pd: async ({ a0, a1, d, server }) => {
+    const s = await server(a0);
+    const next = s.hosting.nextPaymentAt;
+    return {
+      risk: 'safe',
+      verb: 'Оплачено',
+      question: `Хостинг ${esc(s.name)} оплачен?`,
+      title: 'оплата',
+      serverId: s.id,
+      serverName: s.name,
+      // повторное нажатие или уже отмеченный в панели платёж не сдвигают дату ещё раз
+      stale: !next
+        ? 'дата оплаты не указана'
+        : next.slice(0, 10).replaceAll('-', '') !== a1
+          ? `уже оплачено: следующий платёж ${shortDate(next, new Date(d.now()))}`
+          : undefined,
+      run: async () => {
+        const r = await d.api.post<{ nextPaymentAt: string }>(`/api/servers/${enc(s.id)}/paid`);
+        return {
+          text: `\u2705 Хостинг ${esc(s.name)} оплачен, следующий платёж ${shortDate(r.nextPaymentAt, new Date(d.now()))}`,
+        };
       },
     };
   },

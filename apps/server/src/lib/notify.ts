@@ -14,7 +14,7 @@ import type { StatusCache } from '../agents/state.js';
 import type { Db } from '../db/index.js';
 import { loginAttempts, servers } from '../db/schema.js';
 import { busyAction } from './action-lock.js';
-import { daysToPayment, rollPaymentDate } from './billing.js';
+import { daysToPayment, rollPaymentDate, shortDate } from './billing.js';
 import type { ConnsHub } from './conns-hub.js';
 import { schedule } from './schedule.js';
 import { getJsonSetting, putSetting } from './settings.js';
@@ -44,14 +44,6 @@ const UPDATE_EVENT: Record<ServiceUpdateKind, NotifyEvent> = {
   wdtt: 'updWdtt',
   naive: 'updNaive',
 };
-
-/** Дата платежа (полночь UTC) для текста: 22.10 в текущем году, иначе 22.10.2027. */
-function shortDate(iso: string, now = new Date()): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-  const dm = `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-  return d.getUTCFullYear() === now.getUTCFullYear() ? dm : `${dm}.${d.getUTCFullYear()}`;
-}
 
 /** Адрес карточки сервера в панели (с вкладкой) или пусто, если адрес панели не задан. */
 export function serverHref(panelUrl: string, id: string, tab?: string): string {
@@ -711,7 +703,8 @@ export class Notifier {
       const price = r.price ? ` (${r.price} ${r.currency})` : '';
       await this.tg.send(
         `Оплата хостинга ${await this.serverName(r.id)}: ${shortDate(r.nextPaymentAt)}, ${when}${price}${r.providerUrl ? `\n${esc(r.providerUrl)}` : ''}`,
-        { meta: { event: 'payment', serverId: r.id } },
+        // дата - в кнопку "Оплачено": по ней повторное нажатие не сдвинет дату ещё раз
+        { meta: { event: 'payment', serverId: r.id, data: { due: r.nextPaymentAt.slice(0, 10) } } },
       );
     }
   }

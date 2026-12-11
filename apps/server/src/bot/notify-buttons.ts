@@ -81,6 +81,8 @@ export function notifyButtons(n: NotifyInfo, level: BotLevel, ref: (v: string) =
       break;
     }
     case 'payment':
+      if (act && n.data?.due)
+        rows.push([{ text: 'Оплачено', data: cb('pd', sid, n.data.due.replaceAll('-', '')) }]);
       rows.push([host, server]);
       break;
     case 'backupFail':

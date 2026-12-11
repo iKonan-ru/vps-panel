@@ -439,6 +439,19 @@ describe('notification buttons', () => {
     ]);
     expect(notifyButtons({ event: 'auditClosed', serverId: 'abc' }, 'all', (v) => v)).toEqual([]);
   });
+  it('payment: "Оплачено" с датой напоминания', () => {
+    const pay = { event: 'payment', serverId: 'abc', data: { due: '2026-12-12' } };
+    expect(
+      notifyButtons(pay, 'all', (v) => v)
+        .flat()
+        .map((b) => b.data),
+    ).toEqual(['pd:abc:20261212', 'o:sv:abc']);
+    expect(
+      notifyButtons(pay, 'view', (v) => v)
+        .flat()
+        .map((b) => b.data),
+    ).toEqual(['o:sv:abc']);
+  });
 });
 
 describe('bot actions', () => {
