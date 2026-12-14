@@ -1,7 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { createDb } from '../src/db/index.js';
-import { gclientBindings, gclients, openfluxDocs, servers } from '../src/db/schema.js';
+import {
+  gclientBindings,
+  gclientDevices,
+  gclients,
+  openfluxDocs,
+  servers,
+} from '../src/db/schema.js';
 import { addOfDocs, releaseOfDocs, takeOfDocs } from '../src/lib/openflux-docs.js';
 import { forgetRetired, retireClients, transferClients } from '../src/lib/server-migrate.js';
 import { getSetting } from '../src/lib/settings.js';
@@ -25,6 +31,37 @@ function setup() {
   takeOfDocs(db, 'of');
   return db;
 }
+
+describe('перенос: доступ и AWG только для роутеров', () => {
+  it('старый сервер в доступе клиента и устройства заменяется новым, признак переходит', () => {
+    const db = setup();
+    db.update(servers).set({ awgRoutersOnly: true }).where(eq(servers.id, 's0')).run();
+    db.update(gclients)
+      .set({ access: [{ serverId: 's0', services: ['awg', 'xui'] }] })
+      .where(eq(gclients.id, 'c1'))
+      .run();
+    db.insert(gclientDevices)
+      .values([
+        {
+          id: 'd1',
+          clientId: 'c1',
+          name: 'телефон',
+          access: [{ serverId: 's0', services: ['awg'] }],
+        },
+        { id: 'd2', clientId: 'c1', name: 'ноутбук' },
+      ])
+      .run();
+    transferClients(db, 's0', 's1');
+    const dev = (id: string) =>
+      db.select().from(gclientDevices).where(eq(gclientDevices.id, id)).get()?.access;
+    expect(dev('d1')).toEqual([{ serverId: 's1', services: ['awg'] }]);
+    expect(dev('d2')).toBeNull();
+    expect(db.select().from(gclients).where(eq(gclients.id, 'c1')).get()?.access).toEqual([
+      { serverId: 's1', services: ['awg', 'xui'] },
+    ]);
+    expect(db.select().from(servers).where(eq(servers.id, 's1')).get()?.awgRoutersOnly).toBe(true);
+  });
+});
 
 describe('перенос: записи клиентов на оставленном старом сервере', () => {
   it('привязки на момент переноса возвращаются старому в очередь, документы - у нового', () => {

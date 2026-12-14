@@ -99,6 +99,8 @@ export const servers = sqliteTable('server', {
   gclients: integer('gclients', { mode: 'boolean' }).notNull().default(true),
   /** Inbound-ы 3X-UI, куда глобальные клиенты не добавляются (id). */
   xuiExcluded: text('xui_excluded', { mode: 'json' }).$type<number[]>().notNull().default([]),
+  /** AWG только для роутеров: пиры остальных устройств глобальных клиентов не заводятся. */
+  awgRoutersOnly: integer('awg_routers_only', { mode: 'boolean' }).notNull().default(false),
   /** Адрес сервера в конфигах людей (имя под A-записью); null - host (IP). */
   clientHost: text('client_host'),
   /** Автоматические копии раз в сутки: сколько хранить; 0 - выключены. */
@@ -248,6 +250,8 @@ export const gclientDevices = sqliteTable('gclient_device', {
   name: text('name').notNull(),
   type: text('type').notNull().default(''),
   awg20: integer('awg20', { mode: 'boolean' }).notNull().default(false),
+  /** Доступ к сервисам на устройство (AWG, OpenFlux): null - как у клиента. */
+  access: text('access', { mode: 'json' }).$type<GClientAccess>(),
   deletedAt: text('deleted_at'),
   createdAt: text('created_at').notNull().default(now),
 });

@@ -8,6 +8,7 @@ import {
   type GClientAccess,
   type GServer,
   type GService,
+  accessAllows,
 } from '@vps/protocol';
 import { Check } from 'lucide-react';
 
@@ -23,50 +24,57 @@ const installed = (s: GServer, service: GService) => s[service];
 /** Серверы, которые на деле участвуют в глобальных клиентах. */
 const accessServers = (servers: GServer[]) => servers.filter((s) => s.active);
 
-/** Разрешён ли клиенту сервис на сервере - так же решает сверка. */
-export function accessAllows(access: GClientAccess, serverId: string, service: GService) {
-  return !access || access.some((a) => a.serverId === serverId && a.services.includes(service));
-}
+export { accessAllows };
 
 /** Привязки, которые сверка уберёт с серверов при новом доступе. */
 export function accessRemoves(bindings: GBinding[], access: GClientAccess): GBinding[] {
   return bindings.filter((b) => !accessAllows(access, b.serverId, b.service));
 }
 
-/** Доступ клиента: всё, включая новое, или выбор по серверам (и сервисов, которых ещё нет). */
+/**
+ * Доступ клиента или устройства: всё, включая новое, или выбор по серверам (и сервисов, которых
+ * ещё нет). services - какие сервисы показывать (у устройства - только сервисы на устройство).
+ */
 export function AccessEditor({
   value,
   onChange,
   servers,
   bindings = [],
+  services: only,
+  allTitle = 'Все серверы и сервисы',
+  allHint = 'новые серверы и сервисы тоже попадут к клиенту',
 }: {
   value: GClientAccess;
   onChange: (v: GClientAccess) => void;
   servers: GServer[];
   /** Уже заведённое у клиента: при переходе на выборочный доступ остаётся отмеченным. */
   bindings?: GBinding[];
+  services?: GService[];
+  allTitle?: string;
+  allHint?: string;
 }) {
+  const shown = SERVICES.filter((x) => !only || only.includes(x.id));
   const list = accessServers(servers);
   // установленное и уже заведённое: снимаешь лишнее, а не теряешь то, чего на сервере сейчас
   // нет (переустановка)
   const preset = (s: GServer) =>
-    SERVICES.map((x) => x.id).filter(
-      (id) => installed(s, id) || bindings.some((b) => b.serverId === s.id && b.service === id),
-    );
+    shown
+      .map((x) => x.id)
+      .filter(
+        (id) => installed(s, id) || bindings.some((b) => b.serverId === s.id && b.service === id),
+      );
   const setServer = (serverId: string, services: GService[]) => {
     const cur = value ?? [];
     onChange([...cur.filter((a) => a.serverId !== serverId), { serverId, services }]);
   };
-  const selected = (s: GServer) => SERVICES.filter((x) => accessAllows(value, s.id, x.id));
+  const selected = (s: GServer) => shown.filter((x) => accessAllows(value, s.id, x.id));
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-start gap-3 rounded-lg border border-border p-3">
         <div className="min-w-0 grow">
-          <div className="text-sm font-medium">Все серверы и сервисы</div>
+          <div className="text-sm font-medium">{allTitle}</div>
           <div className="text-xs text-muted">
-            {value === null
-              ? 'новые серверы и сервисы тоже попадут к клиенту'
-              : 'новые серверы и сервисы не добавятся'}
+            {value === null ? allHint : 'новые серверы и сервисы не добавятся'}
           </div>
         </div>
         <Switch
@@ -76,7 +84,7 @@ export function AccessEditor({
               value === null ? list.map((s) => ({ serverId: s.id, services: preset(s) })) : null,
             )
           }
-          label="Все серверы и сервисы"
+          label={allTitle}
         />
       </div>
       {value !== null && list.length === 0 && (
@@ -85,7 +93,7 @@ export function AccessEditor({
       {value !== null &&
         list.map((s) => {
           const on = selected(s).map((x) => x.id);
-          const missing = SERVICES.filter((x) => !installed(s, x.id));
+          const missing = shown.filter((x) => !installed(s, x.id));
           return (
             <div key={s.id} className="flex flex-col gap-2.5 rounded-lg border border-border p-3">
               <div className="flex items-center gap-3">
@@ -101,14 +109,14 @@ export function AccessEditor({
                     const next = preset(s);
                     setServer(
                       s.id,
-                      on.length > 0 ? [] : next.length ? next : SERVICES.map((x) => x.id),
+                      on.length > 0 ? [] : next.length ? next : shown.map((x) => x.id),
                     );
                   }}
                   label={`${s.name}: весь сервер`}
                 />
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {SERVICES.map((x) => {
+                {shown.map((x) => {
                   const active = on.includes(x.id);
                   const absent = !installed(s, x.id);
                   return (

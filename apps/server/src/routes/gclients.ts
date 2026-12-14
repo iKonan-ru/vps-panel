@@ -15,6 +15,7 @@ import {
   type GService,
   type GSyncState,
   G_SERVICES,
+  SERVICES,
   subApp,
 } from '@vps/protocol';
 import { and, eq, isNull, or } from 'drizzle-orm';
@@ -39,11 +40,6 @@ import { putSetting } from '../lib/settings.js';
 
 const Id = z.object({ id: z.string() });
 const Name = z.string().trim().min(1, 'имя обязательно').max(64);
-const DeviceBody = z.object({
-  name: z.string().trim().max(64).default(''),
-  type: z.enum(DEVICE_IDS).or(z.literal('')).default(''),
-  awg20: z.boolean().default(false),
-});
 /** Доступ клиента: null - все серверы и сервисы, список - только отмеченное. */
 const AccessBody = z
   .array(
@@ -61,6 +57,31 @@ const AccessBody = z
       .map((a) => ({ serverId: a.serverId, services: [...new Set(a.services)] }))
       .filter((a) => a.services.length > 0);
   });
+
+/** Сервисы, которые заводятся на устройство: только они - в доступе устройства. */
+const DEVICE_SERVICES = new Set<GService>(
+  SERVICES.filter((x) => x.per === 'device').map((x) => x.binding),
+);
+const DeviceFields = z.object({
+  name: z.string().trim().max(64),
+  type: z.enum(DEVICE_IDS).or(z.literal('')),
+  awg20: z.boolean(),
+  /** null - как у клиента; список - только отмеченное из сервисов на устройство */
+  access: AccessBody.transform((list): GClientAccess => {
+    if (!list) return null;
+    return list
+      .map((a) => ({ ...a, services: a.services.filter((x) => DEVICE_SERVICES.has(x)) }))
+      .filter((a) => a.services.length > 0);
+  }),
+});
+const DeviceBody = DeviceFields.extend({
+  name: DeviceFields.shape.name.default(''),
+  type: DeviceFields.shape.type.default(''),
+  awg20: DeviceFields.shape.awg20.default(false),
+  access: DeviceFields.shape.access.default(null),
+});
+/** Правка устройства: меняется только переданное (у zod 4 default срабатывает и в partial). */
+const DevicePatch = DeviceFields.partial();
 
 /** Глобальные клиенты: люди, устройства, привязки; сверку делает GClients. */
 export async function gclientRoutes(
@@ -428,7 +449,7 @@ export async function gclientRoutes(
   app.patch('/api/gclients/:id/devices/:did', async (req) => {
     const { id, did } = z.object({ id: z.string(), did: z.string() }).parse(req.params);
     getClient(id);
-    const body = DeviceBody.partial().parse(req.body ?? {});
+    const body = DevicePatch.parse(req.body ?? {});
     db.update(gclientDevices)
       .set(body)
       .where(and(eq(gclientDevices.id, did), eq(gclientDevices.clientId, id)))
@@ -541,16 +562,26 @@ export async function gclientRoutes(
         panelHost: t.panelHost,
         ...t.has,
         xuiExcluded: t.row.xuiExcluded,
+        awgRoutersOnly: t.row.awgRoutersOnly,
       })),
   );
 
   app.patch('/api/servers/:id/gclients', async (req) => {
     const { id } = Id.parse(req.params);
-    const body = z.object({ enabled: z.boolean() }).parse(req.body ?? {});
-    // сервер панели: участие - отдельным признаком (явное включение владельцем)
-    const st = (await gc.serverStates()).find((t) => t.row.id === id);
-    if (st?.panelHost) putSetting(db, PANEL_HOST_KEY, body.enabled ? '1' : '');
-    db.update(servers).set({ gclients: body.enabled }).where(eq(servers.id, id)).run();
+    const body = z
+      .object({ enabled: z.boolean().optional(), awgRoutersOnly: z.boolean().optional() })
+      .parse(req.body ?? {});
+    if (body.enabled !== undefined) {
+      // сервер панели: участие - отдельным признаком (явное включение владельцем)
+      const st = (await gc.serverStates()).find((t) => t.row.id === id);
+      if (st?.panelHost) putSetting(db, PANEL_HOST_KEY, body.enabled ? '1' : '');
+      db.update(servers).set({ gclients: body.enabled }).where(eq(servers.id, id)).run();
+    }
+    if (body.awgRoutersOnly !== undefined)
+      db.update(servers)
+        .set({ awgRoutersOnly: body.awgRoutersOnly })
+        .where(eq(servers.id, id))
+        .run();
     db.update(gclientBindings).set(queued()).where(eq(gclientBindings.serverId, id)).run();
     gc.kick();
     return { ok: true };

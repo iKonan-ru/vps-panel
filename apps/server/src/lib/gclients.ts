@@ -133,6 +133,20 @@ function allowed(c: Pick<Client, 'access'>, serverId: string, service: string): 
   );
 }
 
+/**
+ * Устройству можно завести сервис на сервере (кроме доступа клиента): свой доступ устройства, у
+ * роутеров нет OpenFlux, на сервере "AWG только для роутеров" - AWG только роутерам.
+ */
+function deviceAllowed(
+  d: Pick<Device, 'access' | 'type'>,
+  server: Pick<ServerRow, 'id' | 'awgRoutersOnly'>,
+  service: string,
+): boolean {
+  if (service === 'openflux' && d.type === 'router') return false;
+  if (service === 'awg' && server.awgRoutersOnly && d.type !== 'router') return false;
+  return allowed(d, server.id, service);
+}
+
 /** Ошибочная привязка повторяется не чаще: иначе постоянная ошибка - запись в журнале каждые 5 минут. */
 const ERROR_RETRY_MS = 30 * 60_000;
 
@@ -401,7 +415,7 @@ export class GClients {
       const asked = this.awgAsked.get(t.row.id) ?? 0;
       const awgDevices = liveDevices.filter((d) => {
         const c = live.find((x) => x.id === d.clientId);
-        return c !== undefined && allowed(c, t.row.id, 'awg');
+        return c !== undefined && allowed(c, t.row.id, 'awg') && deviceAllowed(d, t.row, 'awg');
       });
       if (t.has.awg && !t.unchecked.has('awg') && awgDevices.length) {
         if ((!t.awgInstances || Date.now() - asked > 30 * 60_000) && t.online)
@@ -436,7 +450,8 @@ export class GClients {
       if (t.has.openflux && !t.unchecked.has('openflux'))
         for (const d of liveDevices) {
           const c = live.find((x) => x.id === d.clientId);
-          if (!c || d.type === 'router' || !allowed(c, t.row.id, 'openflux')) continue;
+          if (!c || !allowed(c, t.row.id, 'openflux') || !deviceAllowed(d, t.row, 'openflux'))
+            continue;
           const want = {
             clientId: c.id,
             deviceId: d.id,
@@ -483,8 +498,8 @@ export class GClients {
           !t.online ||
           (t.has[b.service as GService] !== false && !t.unchecked.has(b.service as GService)),
       );
-      // сервер исключили, клиента или устройство удалили, сняли доступ к сервису на сервере или
-      // галочку AWG 2.0 - убрать
+      // сервер исключили, клиента или устройство удалили, сняли доступ к сервису на сервере (у
+      // клиента или устройства), галочку AWG 2.0 или AWG оставили только роутерам - убрать
       const drop = (b: Binding) => {
         const c = byId.get(b.clientId);
         if (!t.active || !c || c.deletedAt || !allowed(c, b.serverId, b.service)) return true;
@@ -494,7 +509,7 @@ export class GClients {
           !d ||
           Boolean(d.deletedAt) ||
           (b.service === 'awg' && awgRef(b.ref).major === '2' && !d.awg20) ||
-          (b.service === 'openflux' && d.type === 'router')
+          !deviceAllowed(d, t.row, b.service)
         );
       };
       // "Сверить сейчас" и любая правка ставят ошибочные привязки в очередь - повтор сразу

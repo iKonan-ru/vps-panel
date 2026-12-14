@@ -15,11 +15,21 @@ export const G_SERVICES: GService[] = ['xui', 'mtproxyl', 'awg', 'wdtt', 'openfl
  */
 export type GClientAccess = { serverId: string; services: GService[] }[] | null;
 
+/** Разрешён ли сервис на сервере по доступу (клиента или устройства) - так же решает сверка. */
+export function accessAllows(access: GClientAccess, serverId: string, service: GService): boolean {
+  return !access || access.some((a) => a.serverId === serverId && a.services.includes(service));
+}
+
 export interface GDevice {
   id: string;
   name: string;
   type: string;
   awg20: boolean;
+  /**
+   * Доступ устройства к сервисам на устройство (AWG, OpenFlux): null - как у клиента; список -
+   * только отмеченное и только в пределах доступа клиента.
+   */
+  access: GClientAccess;
 }
 
 export interface GClientRow {
@@ -179,6 +189,8 @@ export interface GServer {
   /** прокси для браузера */
   naive: boolean;
   xuiExcluded: number[];
+  /** AWG только для роутеров: пиры остальных устройств на сервере не заводятся */
+  awgRoutersOnly: boolean;
 }
 
 /**

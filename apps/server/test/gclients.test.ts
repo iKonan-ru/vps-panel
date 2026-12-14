@@ -955,6 +955,86 @@ describe('GClients.reconcile: доступ клиента', () => {
   });
 });
 
+describe('GClients.reconcile: доступ устройства и AWG только для роутеров', () => {
+  const awgPairs = () =>
+    db
+      .select()
+      .from(gclientBindings)
+      .all()
+      .filter((b) => b.service === 'awg')
+      .map((b) => `${b.serverId}:${b.deviceId}:${awgRef(b.ref).major}`)
+      .sort();
+
+  it('устройство - только на отмеченных серверах и в пределах доступа клиента', async () => {
+    const c = mk('Оля');
+    db.insert(gclientDevices)
+      .values([
+        { id: 'd1', clientId: c.id, name: 'роутер', type: 'router' },
+        { id: 'd2', clientId: c.id, name: 'телефон', type: 'ios' },
+      ])
+      .run();
+    // телефон - только на s2
+    db.update(gclientDevices)
+      .set({ access: [{ serverId: 's2', services: ['awg'] }] })
+      .where(eq(gclientDevices.id, 'd2'))
+      .run();
+    const g = new GClients(db, box, registry, journal, async () => [], { warn: () => {} });
+    await g.reconcile();
+    expect(awgPairs()).toEqual(['s1:d1:3', 's2:d1:3', 's2:d2:3']);
+    expect(awg.s1?.instances[0]?.clients.map((p) => p.device)).toEqual(['router']);
+
+    // клиенту сузили доступ до s1: телефону с доступом только к s2 не остаётся ничего
+    db.update(gclients)
+      .set({ access: [{ serverId: 's1', services: ['awg'] }] })
+      .where(eq(gclients.id, c.id))
+      .run();
+    db.update(gclientBindings).set(queued()).run();
+    await g.reconcile();
+    expect(awgPairs()).toEqual(['s1:d1:3']);
+    expect(awg.s2?.instances[0]?.clients).toEqual([]);
+
+    // доступ устройства снова "как у клиента" - телефон на s1
+    db.update(gclientDevices).set({ access: null }).where(eq(gclientDevices.id, 'd2')).run();
+    await g.reconcile();
+    expect(awgPairs()).toEqual(['s1:d1:3', 's1:d2:3']);
+  });
+
+  it('на сервере "AWG только для роутеров" пиры остальных устройств убираются и не заводятся', async () => {
+    const c = mk('Иван');
+    db.insert(gclientDevices)
+      .values([
+        { id: 'd1', clientId: c.id, name: 'роутер', type: 'router' },
+        { id: 'd2', clientId: c.id, name: 'телефон', type: 'android' },
+      ])
+      .run();
+    const g = new GClients(db, box, registry, journal, async () => [], { warn: () => {} });
+    await g.reconcile();
+    expect(awgPairs()).toEqual(['s1:d1:3', 's1:d2:3', 's2:d1:3', 's2:d2:3']);
+
+    db.update(servers).set({ awgRoutersOnly: true }).where(eq(servers.id, 's2')).run();
+    db.update(gclientBindings).set(queued()).run();
+    await g.reconcile();
+    expect(awgPairs()).toEqual(['s1:d1:3', 's1:d2:3', 's2:d1:3']);
+    expect(awg.s2?.instances[0]?.clients.map((p) => p.device)).toEqual(['router']);
+    // ключ пира телефона на s2 забыт, остальные на месте
+    expect(db.select().from(awgClients).all()).toHaveLength(3);
+
+    // новое устройство не попадает на s2, MTProxy и VLESS клиента не тронуты
+    db.insert(gclientDevices)
+      .values({ id: 'd3', clientId: c.id, name: 'ноутбук', type: 'windows' })
+      .run();
+    await g.reconcile();
+    expect(awgPairs()).toEqual(['s1:d1:3', 's1:d2:3', 's1:d3:3', 's2:d1:3']);
+    expect(mt.s2?.users.has(c.slug)).toBe(true);
+    expect(xui.s2?.clients.has(c.slug)).toBe(true);
+
+    // устройство стало роутером - заводится и на s2
+    db.update(gclientDevices).set({ type: 'router' }).where(eq(gclientDevices.id, 'd3')).run();
+    await g.reconcile();
+    expect(awgPairs()).toContain('s2:d3:3');
+  });
+});
+
 describe('GClients.stop', () => {
   it('прерывает проход: необработанное остаётся в очереди, в журнале - "сверка прервана"', async () => {
     mk('Стоп');

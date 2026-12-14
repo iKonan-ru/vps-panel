@@ -428,6 +428,8 @@ export function ClientPage() {
         {device !== null && (
           <DeviceForm
             device={device === 'new' ? null : device}
+            clientAccess={c.access}
+            bindings={device === 'new' ? [] : data.bindings.filter((b) => b.deviceId === device.id)}
             onSave={async (d) => {
               if (device === 'new')
                 await api(`/api/gclients/${id}/devices`, { method: 'POST', json: d });

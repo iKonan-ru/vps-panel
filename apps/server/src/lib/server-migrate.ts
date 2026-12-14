@@ -1,7 +1,14 @@
 import type { GClientAccess } from '@vps/protocol';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/index.js';
-import { awgClients, gclientBindings, gclientExts, gclients, servers } from '../db/schema.js';
+import {
+  awgClients,
+  gclientBindings,
+  gclientDevices,
+  gclientExts,
+  gclients,
+  servers,
+} from '../db/schema.js';
 import { awgRef } from './gclient-services.js';
 import { queued } from './gclients.js';
 import { newId } from './ids.js';
@@ -23,6 +30,21 @@ interface TransferResult {
   dropped: number;
   /** Клиентов, у которых доступ был ограничен списком серверов: старый заменён новым. */
   access: number;
+}
+
+/**
+ * Доступ по списку серверов после переноса: старый сервер заменяется новым (сервисы обоих
+ * вместе); null - в списке старого сервера нет, менять нечего.
+ */
+function moveAccess(list: GClientAccess, from: string, to: string): GClientAccess {
+  if (!list?.some((a) => a.serverId === from)) return null;
+  const old = list.find((a) => a.serverId === from);
+  const mine = list.find((a) => a.serverId === to);
+  const services = [...new Set([...(old?.services ?? []), ...(mine?.services ?? [])])];
+  return [
+    ...list.filter((a) => a.serverId !== from && a.serverId !== to),
+    { serverId: to, services },
+  ];
 }
 
 /**
@@ -91,20 +113,21 @@ export function transferClients(
     tx.update(awgClients).set({ serverId: to }).where(eq(awgClients.serverId, from)).run();
     tx.update(gclientExts).set({ serverId: to }).where(eq(gclientExts.serverId, from)).run();
 
-    // доступ клиента по списку серверов: старый сервер в списке заменяется новым
+    // доступ клиента и устройства по списку серверов: старый сервер в списке заменяется новым
     let access = 0;
     for (const c of tx.select({ id: gclients.id, access: gclients.access }).from(gclients).all()) {
-      const list = c.access as GClientAccess;
-      if (!list?.some((a) => a.serverId === from)) continue;
-      const old = list.find((a) => a.serverId === from);
-      const mine = list.find((a) => a.serverId === to);
-      const services = [...new Set([...(old?.services ?? []), ...(mine?.services ?? [])])];
-      const next = [
-        ...list.filter((a) => a.serverId !== from && a.serverId !== to),
-        { serverId: to, services },
-      ];
+      const next = moveAccess(c.access, from, to);
+      if (!next) continue;
       tx.update(gclients).set({ access: next }).where(eq(gclients.id, c.id)).run();
       access++;
+    }
+    for (const d of tx
+      .select({ id: gclientDevices.id, access: gclientDevices.access })
+      .from(gclientDevices)
+      .all()) {
+      const next = moveAccess(d.access, from, to);
+      if (next)
+        tx.update(gclientDevices).set({ access: next }).where(eq(gclientDevices.id, d.id)).run();
     }
 
     // синхронизация и исключённые inbound-ы 3X-UI (id те же: база 3X-UI из копии) - как у
@@ -112,7 +135,11 @@ export function transferClients(
     const old = tx.select().from(servers).where(eq(servers.id, from)).get();
     if (old)
       tx.update(servers)
-        .set({ gclients: old.gclients, xuiExcluded: old.xuiExcluded })
+        .set({
+          gclients: old.gclients,
+          xuiExcluded: old.xuiExcluded,
+          awgRoutersOnly: old.awgRoutersOnly,
+        })
         .where(eq(servers.id, to))
         .run();
     tx.update(servers).set({ gclients: false }).where(eq(servers.id, from)).run();

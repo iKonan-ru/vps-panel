@@ -16,13 +16,15 @@ import { QrCode } from '@/components/ui/qr-code';
 import { api } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
 import { useQuery } from '@tanstack/react-query';
-import type {
-  GBinding,
-  GBindingLinks,
-  GBrowserExt,
-  GClientAccess,
-  GDevice,
-  GServer,
+import {
+  type GBinding,
+  type GBindingLinks,
+  type GBrowserExt,
+  type GClientAccess,
+  type GDevice,
+  type GServer,
+  SERVICES,
+  accessAllows,
 } from '@vps/protocol';
 import { type FormEvent, useState } from 'react';
 
@@ -119,18 +121,58 @@ export function RenameForm({
   );
 }
 
+/** Сервисы, которые заводятся на устройство: только их выбирают в доступе устройства. */
+const DEVICE_SERVICES = SERVICES.filter((x) => x.per === 'device').map((x) => x.binding);
+
 export function DeviceForm({
   device,
+  clientAccess,
+  bindings,
   onSave,
 }: {
   device: GDevice | null;
-  onSave: (d: { name: string; type: string; awg20: boolean }) => Promise<void>;
+  clientAccess: GClientAccess;
+  /** заведённое у этого устройства */
+  bindings: GBinding[];
+  onSave: (d: {
+    name: string;
+    type: string;
+    awg20: boolean;
+    access: GClientAccess;
+  }) => Promise<void>;
 }) {
   const [d, setD] = useState({
     name: device?.name ?? '',
     type: device?.type ?? '',
     awg20: device?.awg20 ?? false,
+    access: device?.access ?? null,
   });
+  const { data: allServers } = useQuery({
+    queryKey: ['gclient-servers'],
+    queryFn: () => api<GServer[]>('/api/gclients/servers'),
+  });
+  // только серверы, где сервис на устройство стоит (или уже заведён) и разрешён клиенту
+  const servers = (allServers ?? []).filter((s) =>
+    DEVICE_SERVICES.some(
+      (x) =>
+        accessAllows(clientAccess, s.id, x) &&
+        (s[x] || bindings.some((b) => b.serverId === s.id && b.service === x)),
+    ),
+  );
+  const routersOnly =
+    d.type !== 'router'
+      ? servers.filter((s) => s.active && s.awgRoutersOnly).map((s) => s.name)
+      : [];
+  const ask = useConfirm();
+  const label = useServerLabel();
+  const removes = accessRemoves(bindings, d.access);
+  const removed = [...new Set(removes.map((b) => b.serverId))].map(
+    (sid) =>
+      `${label(sid, removes.find((b) => b.serverId === sid)?.serverName ?? '')}: ${removes
+        .filter((b) => b.serverId === sid)
+        .map((b) => pillLabel(b, undefined))
+        .join(', ')}`,
+  );
   // двойной тап по "Добавить" не заведёт два устройства
   const save = useAction();
   return (
@@ -138,7 +180,19 @@ export function DeviceForm({
       className="flex flex-col gap-3"
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
-        void save.run(() => onSave({ ...d, name: d.name.trim() }));
+        void save.run(async () => {
+          if (
+            removes.length > 0 &&
+            !(await ask({
+              title: 'Убрать с серверов?',
+              text: 'Снятые сервисы устройства будут удалены с серверов. При возврате конфиг AWG будет новым.',
+              okLabel: 'Убрать',
+              danger: true,
+            }))
+          )
+            return;
+          await onSave({ ...d, name: d.name.trim() });
+        });
       }}
     >
       <Field label="Устройство" htmlFor="gd-type" hint="по нему выбираются MTU и приложения">
@@ -158,6 +212,28 @@ export function DeviceForm({
         onChange={(e) => setD({ ...d, awg20: e.target.checked })}
         label="AWG 2.0 для старых приложений и роутеров"
       />
+      <AccessEditor
+        value={d.access}
+        onChange={(access) => setD({ ...d, access })}
+        servers={servers}
+        bindings={bindings}
+        services={DEVICE_SERVICES}
+        allTitle="Все серверы клиента"
+        allHint="новые серверы тоже попадут на устройство"
+      />
+      {routersOnly.length > 0 && (
+        <div className="text-xs text-muted">
+          {`AWG только для роутеров: ${routersOnly.join(', ')}`}
+        </div>
+      )}
+      {removed.length > 0 && (
+        <Alert tone="info">
+          Будет удалено с серверов:
+          {removed.map((line) => (
+            <div key={line}>{line}</div>
+          ))}
+        </Alert>
+      )}
       {save.error && <Alert tone="bad">{save.error}</Alert>}
       <div className="flex justify-end">
         {/* новое устройство - "Добавить", правка - "Сохранить" и только при изменениях */}
@@ -170,7 +246,8 @@ export function DeviceForm({
             (device !== null &&
               d.name.trim() === device.name &&
               d.type === device.type &&
-              d.awg20 === device.awg20)
+              d.awg20 === device.awg20 &&
+              JSON.stringify(d.access) === JSON.stringify(device.access))
           }
         >
           {device ? 'Сохранить' : 'Добавить'}

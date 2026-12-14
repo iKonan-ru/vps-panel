@@ -377,6 +377,36 @@ function ServersList() {
                 </Button>
               )}
             </div>
+            {s.active && (s.awg || s.awgRoutersOnly) && (
+              // под подписью сервера: отступ - ширина переключателя и промежуток
+              <div className="mt-2 flex items-center gap-3 pl-14">
+                <Switch
+                  checked={s.awgRoutersOnly}
+                  disabled={toggle.busy}
+                  label={`${s.name}: AWG только для роутеров`}
+                  onChange={() =>
+                    void toggle.run(async () => {
+                      if (
+                        !s.awgRoutersOnly &&
+                        !(await ask({
+                          title: `AWG только для роутеров на ${s.name}?`,
+                          text: 'Пиры остальных устройств будут удалены с сервера, их конфиги для этого сервера перестанут работать.',
+                          okLabel: 'Удалить пиры',
+                          danger: true,
+                        }))
+                      )
+                        return;
+                      await api(`/api/servers/${s.id}/gclients`, {
+                        method: 'PATCH',
+                        json: { awgRoutersOnly: !s.awgRoutersOnly },
+                      });
+                      await qc.invalidateQueries({ queryKey: ['gclient-servers'] });
+                    })
+                  }
+                />
+                <span className="text-[13px]">AWG только для роутеров</span>
+              </div>
+            )}
             {open && (
               <div className="mt-3 animate-reveal rounded-lg border border-border bg-surface-2 p-3">
                 <InboundsForm server={s} onDone={() => setOpenId(null)} />

@@ -188,6 +188,15 @@ const STEPS: ((sqlite: Database.Database) => void)[] = [
     if (!bk.some((c) => c.name === 'auto'))
       sqlite.exec('alter table backup add column auto integer not null default 0');
   },
+  // 32: доступ устройства и AWG только для роутеров - только добавление столбцов
+  (sqlite) => {
+    const srv = sqlite.prepare('pragma table_info(server)').all() as { name: string }[];
+    if (!srv.some((c) => c.name === 'awg_routers_only'))
+      sqlite.exec('alter table server add column awg_routers_only integer not null default 0');
+    const dev = sqlite.prepare('pragma table_info(gclient_device)').all() as { name: string }[];
+    if (!dev.some((c) => c.name === 'access'))
+      sqlite.exec('alter table gclient_device add column access text');
+  },
 ];
 
 /** Шаги, которых база ещё не видела, - по порядку, каждый с отметкой версии. */
