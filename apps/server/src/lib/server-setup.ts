@@ -39,6 +39,7 @@ import type { SecretBox } from './secret-box.js';
 import { forgetRetired, retireClients, transferClients } from './server-migrate.js';
 import { removeServer } from './server-remove.js';
 import { deleteSetting, getJsonSetting, putSetting } from './settings.js';
+import { progressKey } from './setup-progress.js';
 import { changeSshPort } from './ssh-port.js';
 import { keyFingerprint, loadPanelKey } from './ssh.js';
 import type { UiHub } from './ui-hub.js';
@@ -92,7 +93,6 @@ const isAwgStep = (s: SetupStep) => s.id === 'awg' || s.id.startsWith('awg-extra
 const stepContainer = (s: SetupStep) =>
   s.id === 'awg' ? AWG_MAIN : awgContainerName(s.answers?.AWG_SERVER_PORT ?? '');
 
-const progressKey = (id: string) => `setup.progress.${id}`;
 const err = (message: string, statusCode: number) =>
   Object.assign(new Error(message), { statusCode });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

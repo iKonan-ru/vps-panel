@@ -910,6 +910,100 @@ describe('GClients.reconcile: сервис пропал из снимка', () =
   });
 });
 
+describe('GClients.reconcile: сервиса нет на сервере - снимается в доступе', () => {
+  const MIN = 60_000;
+  const list = [
+    { serverId: 's1', services: ['xui', 'mtproxyl', 'awg'] },
+    { serverId: 's2', services: ['mtproxyl'] },
+  ];
+  /** Сервисы s1 в снимке; unchecked - не проверенные агентом. */
+  const onS1 = (kinds: string[], unchecked: string[] = []) =>
+    db
+      .update(servers)
+      .set({
+        statusCache: {
+          inventory: {
+            ...inventory,
+            services: inventory.services.filter((x) => kinds.includes(x.kind)),
+            unchecked,
+          },
+        },
+      } as never)
+      .where(eq(servers.id, 's1'))
+      .run();
+  const accessOf = (id: string) =>
+    db.select().from(gclients).where(eq(gclients.id, id)).get()?.access;
+  const sync = () =>
+    new GClients(db, box, registry, journal, async () => [], { warn: () => {} }).reconcile();
+  const later = (min: number) => vi.setSystemTime(Date.now() + min * MIN);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    mk('Лев');
+    db.update(gclients)
+      .set({ access: list } as never)
+      .where(eq(gclients.id, 'Лев'))
+      .run();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('через 30 минут - у клиентов и устройств, только на этом сервере; "все" не меняется', async () => {
+    mk('Ида');
+    db.insert(gclientDevices)
+      .values({
+        id: 'd1',
+        clientId: 'Лев',
+        name: '',
+        type: 'android',
+        access: [{ serverId: 's1', services: ['awg'] }],
+      })
+      .run();
+    onS1(['xui']);
+    await sync();
+    later(25);
+    await sync();
+    expect(accessOf('Лев')).toEqual(list);
+    later(10);
+    await sync();
+    expect(accessOf('Лев')).toEqual([{ serverId: 's1', services: ['xui'] }, list[1]]);
+    expect(db.select().from(gclientDevices).get()?.access).toEqual([]);
+    expect(accessOf('Ида')).toBeNull();
+  });
+
+  it('короткая переустановка - отсчёт заново', async () => {
+    onS1(['xui', 'amnezia']);
+    await sync();
+    later(20);
+    onS1(['xui', 'amnezia', 'mtproxyl']);
+    await sync();
+    onS1(['xui', 'amnezia']);
+    await sync();
+    later(20);
+    await sync();
+    expect(accessOf('Лев')).toEqual(list);
+  });
+
+  it('пустой сервер, непроверенный сервис и незаконченная настройка - доступ остаётся', async () => {
+    onS1([]);
+    await sync();
+    later(120);
+    await sync();
+    expect(accessOf('Лев')).toEqual(list);
+
+    // первый сервис встал после долгой переустановки: остальным снова даётся 30 минут
+    onS1(['xui'], ['mtproxyl']);
+    putSetting(
+      db,
+      'setup.progress.s1',
+      JSON.stringify({ steps: [{ id: 'awg', title: 'AWG', state: 'failed' }] }),
+    );
+    await sync();
+    later(120);
+    await sync();
+    expect(accessOf('Лев')).toEqual(list);
+  });
+});
+
 describe('GClients.reconcile: доступ клиента', () => {
   it('заводится только отмеченное; сузили - лишнее убирается с серверов; вернули - заводится снова', async () => {
     const c = mk('Оля');

@@ -1,4 +1,4 @@
-import { type GService, SERVICES, serviceByKind } from '@vps/protocol';
+import { type GClientAccess, type GService, SERVICES, serviceByKind } from '@vps/protocol';
 import { and, eq } from 'drizzle-orm';
 import { type AgentRegistry, agentUnreachable } from '../agents/registry.js';
 import { toSummary } from '../agents/state.js';
@@ -38,6 +38,7 @@ import { releaseOfDocs } from './openflux-docs.js';
 import { schedule } from './schedule.js';
 import type { SecretBox } from './secret-box.js';
 import { getJsonSetting, getSetting, putSetting } from './settings.js';
+import { pendingServices } from './setup-progress.js';
 import { type WdttPassword, wdttApi } from './wdtt.js';
 import { type XuiCall, listInbounds, ownVlessInbounds, vlessLinkPrint, xuiApi } from './xui-api.js';
 import { xuiToken } from './xui-token.js';
@@ -181,7 +182,8 @@ export class GClients {
   /** Когда экземпляры AWG сервера спрашивались у агента в последний раз (сверка). */
   private awgAsked = new Map<string, number>();
   /**
-   * С какого момента сервиса нет в снимках инвентаря: "сервер:сервис" -> время. Хранится в базе
+   * С какого момента сервиса нет в снимках инвентаря: "сервер:сервис" -> время (отсчёт для
+   * доступа клиентов - "сервер:access:сервис", см. dropAbsentAccess). Хранится в базе
    * (ABSENT_KEY): в памяти отсчёт обнулялся бы каждым перезапуском панели (обновление,
    * восстановление), и привязки к снятому руками сервису висели бы "ok" сколько угодно.
    */
@@ -375,10 +377,60 @@ export class GClients {
     return row;
   }
 
+  /**
+   * Сервиса нет на сервере дольше ABSENT_MS - он снимается и в выборочном доступе клиентов и
+   * устройств: иначе он числится выбранным и сам вернётся к клиентам со следующей установкой.
+   * Отсчёт не ведётся, пока сервер пуст (система переустановлена, сервисы ещё поставят) и пока
+   * сервис ждёт своей очереди в незаконченной настройке сервера.
+   */
+  private dropAbsentAccess(states: ServerState[]) {
+    this.loadAbsent();
+    const gone = new Map<string, Set<GService>>();
+    let changed = false;
+    for (const t of states.filter((x) => x.active && x.online)) {
+      const empty = !SERVICES.some((d) => t.has[d.binding]);
+      const pending = pendingServices(this.db, t.row.id);
+      for (const { binding: service } of SERVICES) {
+        if (t.unchecked.has(service)) continue;
+        const key = `${t.row.id}:access:${service}`;
+        if (t.has[service] || empty || pending.has(service)) {
+          changed = this.absentSince.delete(key) || changed;
+          continue;
+        }
+        const since = this.absentSince.get(key);
+        if (since === undefined) {
+          this.absentSince.set(key, Date.now());
+          changed = true;
+        } else if (Date.now() - since >= ABSENT_MS)
+          gone.set(t.row.id, (gone.get(t.row.id) ?? new Set()).add(service));
+      }
+    }
+    if (changed) this.saveAbsent();
+    if (!gone.size) return;
+    /** null - менять нечего */
+    const strip = (list: GClientAccess): GClientAccess =>
+      list?.some((a) => a.services.some((x) => gone.get(a.serverId)?.has(x)))
+        ? list
+            .map((a) => ({
+              serverId: a.serverId,
+              services: a.services.filter((x) => !gone.get(a.serverId)?.has(x)),
+            }))
+            .filter((a) => a.services.length > 0)
+        : null;
+    this.db.transaction((tx) => {
+      for (const table of [gclients, gclientDevices])
+        for (const r of tx.select({ id: table.id, access: table.access }).from(table).all()) {
+          const access = strip(r.access);
+          if (access) tx.update(table).set({ access }).where(eq(table.id, r.id)).run();
+        }
+    });
+  }
+
   async reconcile() {
+    const states = await this.serverStates();
+    this.dropAbsentAccess(states);
     const clients = this.db.select().from(gclients).all();
     const devices = this.db.select().from(gclientDevices).all();
-    const states = await this.serverStates();
     const bindings = this.db.select().from(gclientBindings).all();
     const live = clients.filter((x) => !x.deletedAt);
     const liveDevices = devices.filter(

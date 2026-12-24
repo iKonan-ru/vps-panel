@@ -94,6 +94,8 @@ export function AccessEditor({
         list.map((s) => {
           const on = selected(s).map((x) => x.id);
           const missing = shown.filter((x) => !installed(s, x.id));
+          // на сервере с сервисами выбор отсутствующего панель сама снимает через 30 минут
+          const empty = !SERVICES.some((x) => installed(s, x.id));
           return (
             <div key={s.id} className="flex flex-col gap-2.5 rounded-lg border border-border p-3">
               <div className="flex items-center gap-3">
@@ -142,7 +144,8 @@ export function AccessEditor({
               {missing.length > 0 && (
                 <div className="text-xs text-muted">
                   {`Нет на сервере: ${missing.map((x) => x.title).join(', ')}`}
-                  {missing.some((x) => on.includes(x.id)) &&
+                  {empty &&
+                    missing.some((x) => on.includes(x.id)) &&
                     '; выбранные добавятся после установки'}
                 </div>
               )}
