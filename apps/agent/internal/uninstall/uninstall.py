@@ -413,7 +413,8 @@ class Engine:
             self.reload_ssh()
             fingerprints = []
             for pub in self.path("/etc/ssh").glob("ssh_host_*_key.pub"):
-                text = self.run(["ssh-keygen", "-lf", str(pub), "-E", "sha256"]).stdout.split()
+                # Ключ, который ssh-keygen не читает (DSA в OpenSSH 10), sshd не предлагает.
+                text = self.run(["ssh-keygen", "-lf", str(pub), "-E", "sha256"], check=False).stdout.split()
                 if len(text) > 1:
                     fingerprints.append(text[1])
             if not fingerprints:

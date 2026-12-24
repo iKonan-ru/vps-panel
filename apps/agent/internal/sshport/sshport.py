@@ -236,8 +236,10 @@ def ufw_rules():
 
 
 def fingerprints():
-    result = [run(['ssh-keygen', '-lf', pub, '-E', 'sha256']).stdout.split()[1]
-              for pub in glob.glob('/etc/ssh/ssh_host_*_key.pub')]
+    # Ключ, который ssh-keygen не читает (DSA в OpenSSH 10), sshd не предлагает - пропускаем.
+    found = [run(['ssh-keygen', '-lf', pub, '-E', 'sha256'], False)
+             for pub in glob.glob('/etc/ssh/ssh_host_*_key.pub')]
+    result = [p.stdout.split()[1] for p in found if p.returncode == 0]
     if not result:
         raise RuntimeError('не найдены ключи хоста SSH')
     return result
