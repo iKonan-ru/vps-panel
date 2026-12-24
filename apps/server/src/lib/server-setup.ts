@@ -787,6 +787,12 @@ export function serverSetup(deps: SetupDeps) {
     requireOnline(registry, id);
     let req = request;
     const prev = progress(id);
+    if (
+      req.from &&
+      ((req.migrateFrom && req.migrateFrom !== prev?.migrateFrom) ||
+        (req.backupId && req.backupId !== prev?.backupId))
+    )
+      throw err('выбран другой источник: запустите настройку с начала', 409);
     // продолжение - с тем же источником: копия (при переносе - уже снятая свежая), старый
     // сервер, очистка
     if (req.from && prev)

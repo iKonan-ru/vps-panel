@@ -12,7 +12,7 @@ import { useServers } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import type { BackupInfo } from '@vps/protocol';
+import type { BackupInfo, SetupProgress } from '@vps/protocol';
 import { Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -26,6 +26,17 @@ export interface SetupSearch {
 /** Очистка по умолчанию: при переносе - да (сервер под старый), при восстановлении - нет. */
 export const wipeOf = (q: SetupSearch) =>
   q.wipe === undefined ? Boolean(q.migrate) : q.wipe === '1';
+
+/**
+ * Прошлый запуск был с этим же источником: продолжить можно только его. Перенос без копии в
+ * адресе - со свежей, её снимал шаг snapshot.
+ */
+export const sameSource = (q: SetupSearch, p: SetupProgress) =>
+  (q.migrate ?? '') === (p.migrateFrom ?? '') &&
+  wipeOf(q) === Boolean(p.wipe) &&
+  (q.backup
+    ? q.backup === p.backupId
+    : !p.backupId || (Boolean(q.migrate) && p.steps.some((x) => x.id === 'snapshot')));
 
 type SourceMode = 'empty' | 'copy' | 'migrate';
 

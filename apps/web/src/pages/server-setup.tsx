@@ -1,7 +1,12 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { ParamField, ParamFields } from '@/components/command-run/param-field';
 import { ProgressCard } from '@/components/server/setup/progress-card';
-import { type SetupSearch, SourceCard, wipeOf } from '@/components/server/setup/source-card';
+import {
+  type SetupSearch,
+  SourceCard,
+  sameSource,
+  wipeOf,
+} from '@/components/server/setup/source-card';
 import { SshPortFields } from '@/components/server/ssh-port-fields';
 import { PortField } from '@/components/server/xui-inbound-fields';
 import { Alert } from '@/components/ui/alert';
@@ -21,7 +26,7 @@ import { subscribe } from '@/lib/live';
 import { serverLock, useServer } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useParams, useSearch } from '@tanstack/react-router';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import type {
   CommandInfo,
   SetupCheck,
@@ -316,6 +321,27 @@ export function ServerSetupPage() {
   const failedStep = progress?.finishedAt
     ? progress.steps.find((x) => x.state === 'failed')
     : undefined;
+  // выбран другой источник - продолжать нечего: прошлый запуск был не с ним
+  const resumeStep = progress && sameSource(q, progress) ? failedStep : undefined;
+  // открыли без источника, а прошлый запуск с копией или переносом упал - показать его источник;
+  // один раз: дальше выбор за владельцем
+  const navigate = useNavigate();
+  const sourceSeen = useRef(false);
+  useEffect(() => {
+    if (!prog.data || sourceSeen.current) return;
+    sourceSeen.current = true;
+    if (backup || migrate || !failedStep || !(progress?.backupId || progress?.migrateFrom)) return;
+    void navigate({
+      to: '/servers/$id/setup',
+      params: { id },
+      search: {
+        backup: progress.backupId,
+        migrate: progress.migrateFrom,
+        wipe: progress.wipe ? '1' : '0',
+      },
+      replace: true,
+    });
+  }, [prog.data, backup, migrate, failedStep, progress, navigate, id]);
   // настройка закончилась - план заново: на сервере теперь другое, лишнее выключится
   const doneAt = progress?.finishedAt ?? null;
   const progLoaded = Boolean(prog.data);
@@ -357,7 +383,8 @@ export function ServerSetupPage() {
   const busy = picking || !online || lock.busy || act.busy || running || !steps || prog.isFetching;
   // ход вместо формы: пока идёт, после ошибки и после конца на этой странице
   const showProgress =
-    Boolean(progress) && (running || (!editing && (Boolean(failedStep) || doneHere)));
+    Boolean(progress) &&
+    (running || (!editing && (Boolean(resumeStep) || (doneHere && !failedStep))));
 
   const set = (stepId: string, patch: Partial<SetupStep> | ((st: SetupStep) => SetupStep)) =>
     setSteps((list) =>
@@ -604,7 +631,7 @@ export function ServerSetupPage() {
             <Card className="glass flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 shadow-lg">
               {/* сказать нечего (шаги ещё не получены) - блока нет: пустая строка давала отступ
                   над кнопкой */}
-              {(failedSteps.length > 0 || missingPasswords || failedStep || steps) && (
+              {(failedSteps.length > 0 || missingPasswords || resumeStep || steps) && (
                 <div className="flex min-w-0 grow basis-60 flex-col gap-0.5 text-[13px]">
                   {failedSteps.length > 0 && (
                     <div className="text-bad">
@@ -616,9 +643,9 @@ export function ServerSetupPage() {
                       Не заполнены пароли: <StepLinks steps={noPasswords} onOpen={openStep} />
                     </div>
                   )}
-                  {failedStep && (
+                  {resumeStep && (
                     <div className="text-muted">
-                      Прошлая настройка остановилась на шаге &laquo;{failedStep.title}&raquo;{' '}
+                      Прошлая настройка остановилась на шаге &laquo;{resumeStep.title}&raquo;{' '}
                       <button
                         type="button"
                         className="text-accent underline-offset-2 hover:underline"
@@ -641,21 +668,21 @@ export function ServerSetupPage() {
               <div className="ml-auto flex gap-2 max-sm:w-full">
                 <Button
                   className="max-sm:flex-1"
-                  variant={progress && failedStep ? 'default' : 'primary'}
+                  variant={resumeStep ? 'default' : 'primary'}
                   disabled={busy || missingPasswords || enabled.length === 0}
                   title={lock.reason}
                   onClick={() => start()}
                 >
                   <Play className="size-4" />
-                  {progress && failedStep ? 'С начала' : 'Настроить'}
+                  {resumeStep ? 'С начала' : 'Настроить'}
                 </Button>
-                {progress && failedStep && (
+                {resumeStep && (
                   <Button
                     className="max-sm:flex-1"
                     variant="primary"
                     disabled={busy || missingPasswords}
-                    title={lock.reason ?? `Продолжить с шага \u00ab${failedStep.title}\u00bb`}
-                    onClick={() => start(failedStep.id)}
+                    title={lock.reason ?? `Продолжить с шага \u00ab${resumeStep.title}\u00bb`}
+                    onClick={() => start(resumeStep.id)}
                   >
                     <RotateCcw className="size-4" />
                     Продолжить
