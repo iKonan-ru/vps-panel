@@ -188,7 +188,9 @@ if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
   fi
 fi
 say "Сборка образа $CONTAINER_NAME (${IMAGE})"
-docker build --no-cache --pull -t "$CONTAINER_NAME" /opt/amnezia/$CONTAINER_NAME
+# Сеть хоста: сборка берёт DNS из resolv.conf сервера, а до IPv6-адреса из обычной сети docker
+# (только IPv4) не достаёт - пакеты не скачиваются.
+docker build --network host --no-cache --pull -t "$CONTAINER_NAME" /opt/amnezia/$CONTAINER_NAME
 say "Запуск контейнера"
 docker run -d --log-driver none --restart always --privileged --cap-add=NET_ADMIN --cap-add=SYS_MODULE \\
   -p "$AWG_SERVER_PORT:$AWG_SERVER_PORT/udp" -v /lib/modules:/lib/modules \\
