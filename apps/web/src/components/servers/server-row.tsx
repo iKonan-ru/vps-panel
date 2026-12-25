@@ -198,13 +198,16 @@ export function ServerCard({ s, i = 0, tag, onTag }: { s: ServerSummary; i?: num
             {/* хостинг - своей строкой: рядом с именем длинный сжимался в узкую колонку */}
             <HostingLine s={s} className="max-w-full" />
           </div>
-          <ClientsChip s={s} />
-          {/* без агента точка серая, как у "не в сети": словом, как на широком экране */}
-          {s.status === 'no-agent' ? (
-            <ServerStatusChip s={s} />
-          ) : (
-            <ServerStatusChip s={s} dotOnly />
-          )}
+          {/* высота плашки: точка по её центру и там же, когда плашки клиентов нет */}
+          <div className="flex h-[22px] shrink-0 items-center gap-2">
+            <ClientsChip s={s} />
+            {/* без агента точка серая, как у "не в сети": словом, как на широком экране */}
+            {s.status === 'no-agent' ? (
+              <ServerStatusChip s={s} />
+            ) : (
+              <ServerStatusChip s={s} dotOnly />
+            )}
+          </div>
         </div>
         {s.metrics && s.status === 'online' && (
           <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs text-muted">

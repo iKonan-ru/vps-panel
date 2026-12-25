@@ -6,7 +6,7 @@ import type { LinkProps } from '@tanstack/react-router';
 import { type LucideIcon, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-/** Прочее действие страницы: кнопка на широком экране, пункт меню "Ещё" на узком. */
+/** Прочее действие страницы: кнопка на широком экране, значок в верхней плашке на узком. */
 export interface PageAction {
   key: string;
   label: string;
@@ -14,15 +14,15 @@ export interface PageAction {
   onClick: () => void;
   disabled?: boolean;
   title?: string | undefined;
-  /** На узком экране - значком в верхней плашке (этот значок, size-4), а не пунктом меню. */
-  mobile?: ReactNode;
+  /** Значок для узкого экрана (size-4). */
+  mobile: ReactNode;
 }
 
 /**
  * Действия страницы-списка (серверы, клиенты) - одинаково на всех таких страницах. Широкий экран:
  * в шапке страницы поиск или фильтры (переключатель блока под шапкой), "Добавить" и прочие
- * кнопки; прочие, что не поместились в ширину, - в меню "Ещё" в конце ряда. Узкий: те же поиск и "Добавить" - значками в верхней плашке, между ними - прочие с mobile, остальное - в
- * её меню.
+ * кнопки; прочие, что не поместились в ширину, - в меню "Ещё" в конце ряда. Узкий: те же действия
+ * значками в верхней плашке - поиск, прочие, "Добавить" у правого края.
  */
 export function PageActions({
   find,
@@ -89,7 +89,6 @@ export function PageActions({
     title: a.title,
   });
   const items = more.map(toItem);
-  const mobileMenu = more.filter((a) => !a.mobile).map(toItem);
   // поиск и "Добавить" - в ряду всегда; кнопка меню (h-7.5) и отступ gap-2
   const fixed = (find ? 1 : 0) + 1;
   const { row, measure, fit, full } = useFit(fixed + more.length, 30 + 8, fixed);
@@ -142,23 +141,20 @@ export function PageActions({
       </div>
       <MobileActions>
         {findButton(true)}
-        {more
-          .filter((a) => a.mobile)
-          .map((a) => (
-            <Button
-              key={a.key}
-              size="icon"
-              variant="ghost"
-              disabled={a.disabled}
-              aria-label={a.label}
-              title={a.title ?? a.label}
-              onClick={a.onClick}
-            >
-              {a.mobile}
-            </Button>
-          ))}
+        {more.map((a) => (
+          <Button
+            key={a.key}
+            size="icon"
+            variant="ghost"
+            disabled={a.disabled}
+            aria-label={a.label}
+            title={a.title ?? a.label}
+            onClick={a.onClick}
+          >
+            {a.mobile}
+          </Button>
+        ))}
         {addButton(true)}
-        {mobileMenu.length > 0 && <Menu items={mobileMenu} size="md" variant="ghost" />}
       </MobileActions>
     </>
   );
