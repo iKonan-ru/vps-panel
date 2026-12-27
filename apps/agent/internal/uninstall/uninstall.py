@@ -160,7 +160,8 @@ class Engine:
         paths = paths + ["/opt/mtproxyl-tgbot", "/opt/mtproxyl-nginx", "/var/www/mtproxyl-selfmask",
                          "/var/log/mtproxyl-nginx", "/var/lib/mtproxyl-nginx", "/usr/local/sbin/mtproxyl-syn-limit.sh",
                          "/usr/local/sbin/mtproxyl-bridge-watch.sh", "/usr/local/sbin/mtproxyl-zapret2-start.sh",
-                         "/etc/sudoers.d/mtproxyl-tgbot", "/etc/sudoers.d/mtproxyl-panel-engine"]
+                         "/etc/sudoers.d/mtproxyl-tgbot", "/etc/sudoers.d/mtproxyl-panel-engine",
+                         "/etc/modprobe.d/mtproxyl-conntrack.conf"]
         paths += ["/etc/sysctl.d/99-mtproxyl-" + n + ".conf" for n in ("zapret2", "wscale", "keepalive", "meko-opt")]
         units = list(units)
         for p in self.path("/etc/systemd/system").glob("mtproxyl*"):
