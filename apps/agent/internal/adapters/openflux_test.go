@@ -2,12 +2,7 @@ package adapters
 
 import (
 	"context"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -127,43 +122,26 @@ func TestOfAutoRooms(t *testing.T) {
 	}
 }
 
-// Комнаты Avito: POST на /web/1/code/room, список v2 (чётное число), ограничение частоты -
-// понятная ошибка, если не создалось ни одной пары.
-func TestOfAvitoRooms(t *testing.T) {
-	n := 0
-	limit := 3
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/web/1/code/room" || r.Header.Get("Origin") == "" {
-			w.WriteHeader(400)
-			return
-		}
-		n++
-		if n > limit {
-			w.WriteHeader(429)
-			return
-		}
-		fmt.Fprintf(w, `{"room":{"id":"room-%d"}}`, n)
-	}))
-	defer srv.Close()
-	old := ofAvitoRoomsBase
-	ofAvitoRoomsBase = srv.URL
-	defer func() { ofAvitoRoomsBase = old }()
+// Новых комнат Avito нет, прежние остаются.
+func TestOfAvitoKeep(t *testing.T) {
+	if ofAvitoKeep("keep", "cur") != "cur" || ofAvitoKeep("auto", "cur") != "" || ofAvitoKeep("", "cur") != "" {
+		t.Fatal("keep, auto, пусто")
+	}
+}
 
-	packed, err := ofAvitoRooms(context.Background(), func(string) {})
-	if err != nil {
-		t.Fatal(err)
+// Приоритет меняется только у доски; повторно - без изменений (канал не перезапускается).
+func TestOfBoardsFirst(t *testing.T) {
+	conf := func(boards string) string {
+		return "Role = exit\nURL = https://docs.yandex.ru/edit/d/doc1\n" +
+			"\n[Transport vyandex]\nType = vyandex\nPriority = 100\nURL = u\n" +
+			"\n[Transport boards]\nType = boards\nPriority = " + boards + "\nURL = b\n" +
+			"\n[Transport direct]\nType = direct\nPriority = 110\nListen = 0.0.0.0:43419\n"
 	}
-	raw, _ := base64.RawURLEncoding.DecodeString(packed)
-	var v struct {
-		V     int      `json:"v"`
-		Rooms []string `json:"rooms"`
+	if got := ofBoardsFirst(conf("80")); got != conf("105") {
+		t.Fatalf("%s", got)
 	}
-	if json.Unmarshal(raw, &v) != nil || v.V != 2 || strings.Join(v.Rooms, ",") != "room-1,room-2" {
-		t.Fatalf("%s", raw)
-	}
-	n, limit = 0, 0
-	if _, err := ofAvitoRooms(context.Background(), func(string) {}); err == nil || !strings.Contains(err.Error(), "ограничение частоты") {
-		t.Fatalf("%v", err)
+	if ofBoardsFirst(conf("105")) != conf("105") {
+		t.Fatal("повторно - без изменений")
 	}
 }
 

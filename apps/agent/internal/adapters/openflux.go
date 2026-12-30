@@ -19,6 +19,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/iKonan-ru/vps-panel/apps/agent/internal/fsutil"
@@ -39,11 +40,14 @@ const (
 	// установщик - та же версия, что закрепляют приложения OpenFlux (provision/pin.go их
 	// релиза); при смене - обновить все три строки и ofInstallerURL/SHA256 в каталоге панели.
 	// Ядро он берёт из релизов OpenFluxTeam/OpenFlux со сверкой sha256, вписанной в него самого
-	ofInstallerURL    = "https://raw.githubusercontent.com/p1neappleXpress/OpenFlux/e9c29ad968606696802ee2921958a6be294c515d/deploy/node-install.sh"
-	ofInstallerSHA256 = "f13d05c9876e823a187ce7976d78278f117b725f259dd4f3e250389b538ad0e6"
+	ofInstallerURL    = "https://raw.githubusercontent.com/meepo161/OpenFlux/544a514c819b4a4a75a6b2c0b302540cb8d2024c/deploy/node-install.sh"
+	ofInstallerSHA256 = "84afc2b39fe84e08305b33267800013c154622a3e2265520292e4f6d3d05e2b6"
 	// ядро этого установщика (CORE_VERSION без "node-v"): другое на сервере - upgrade к нему.
 	// Автообновление ядра выключено: оно шло бы за чужими релизами без закреплённой sha256
-	ofCoreVersion = "1.7.3"
+	ofCoreVersion = "1.8.1"
+	// приоритет доски: установщик ставит её (80) ниже документов (100 и 90), а она в разы
+	// быстрее; прямое подключение (110) остаётся первым
+	ofBoardsPriority = 105
 )
 
 var (
@@ -72,6 +76,8 @@ type OfChannel struct {
 	Since      string        `json:"since"`
 	MemoryMb   float64       `json:"memoryMb"`
 	Transports []OfTransport `json:"transports"`
+	// Outdated - приоритеты не те, что ставит этот агент: панель перенастроит канал
+	Outdated bool `json:"outdated,omitempty"`
 }
 
 // OfStatusResult - вкладка OpenFlux.
@@ -185,6 +191,11 @@ func OfStatus(ctx context.Context) OfStatusResult {
 		}
 		if conf, err := readOfConf(ch); err == nil {
 			c.Transports = append(c.Transports, conf.transports...)
+			for _, t := range conf.transports {
+				if t.Type == "boards" && t.Priority != ofBoardsPriority {
+					c.Outdated = true
+				}
+			}
 		}
 		res.Channels = append(res.Channels, c)
 	}
@@ -431,8 +442,8 @@ func ofCreate(ctx context.Context, req OfRequest, log func(string), stream func(
 		return nil, err
 	}
 	// канал важнее комнат: без них он работает напрямую и через остальные транспорты
-	req.Cupsonline, req.Avito = ofAutoRooms(ctx, log, req.Cupsonline, "", ofRooms, "cups.online"),
-		ofAutoRooms(ctx, log, req.Avito, "", ofAvitoRooms, "Avito")
+	req.Cupsonline = ofAutoRooms(ctx, log, req.Cupsonline, "", ofRooms, "cups.online")
+	req.Avito = ofAvitoKeep(req.Avito, "")
 	script, cleanup, err := ofInstallerPath(ctx, log)
 	if err != nil {
 		return nil, err
@@ -456,6 +467,9 @@ func ofCreate(ctx context.Context, req OfRequest, log func(string), stream func(
 	log(fmt.Sprintf("канал %s, порт %d/tcp", ch, port))
 	out, err := ofScript(ctx, script, log, stream, 10*time.Minute, "apply", conf)
 	if err != nil {
+		return nil, err
+	}
+	if err := ofRaiseBoards(ctx, ch, log); err != nil {
 		return nil, err
 	}
 	return map[string]any{"channel": ch, "port": port, "core": out["core"],
@@ -508,6 +522,73 @@ func ofAutoRooms(ctx context.Context, log func(string), want, cur string, make f
 		return rooms
 	}
 	return want
+}
+
+// ofAvitoKeep - комнаты Avito: новых без входа в Avito не создать, поэтому "auto" (панель старой
+// версии) - без них; "keep" - нынешние канала, иначе - как есть.
+func ofAvitoKeep(want, cur string) string {
+	switch want {
+	case "keep":
+		return cur
+	case "auto":
+		return ""
+	}
+	return want
+}
+
+// ofBoardsFirst - node.conf с приоритетом доски ofBoardsPriority; остальное без изменений.
+func ofBoardsFirst(conf string) string {
+	lines := strings.Split(conf, "\n")
+	boards := false
+	for i, line := range lines {
+		if m := reOfSection.FindStringSubmatch(strings.TrimSpace(line)); m != nil {
+			boards = m[1] == "boards"
+		} else if m := reOfKV.FindStringSubmatch(strings.TrimSpace(line)); boards && m != nil && m[1] == "Priority" {
+			lines[i] = "Priority = " + strconv.Itoa(ofBoardsPriority)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// ofRaiseBoards ставит доску выше документов: свои приоритеты установщик не принимает и при каждой
+// настройке канала пишет прежние. Канал не поднялся - прежний node.conf.
+func ofRaiseBoards(ctx context.Context, ch string, log func(string)) error {
+	path := filepath.Join(ofEtcDir, ch, "node.conf")
+	old, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	conf := ofBoardsFirst(string(old))
+	if conf == string(old) {
+		return nil
+	}
+	st, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	// владелец и права - прежние: файл читает служба под своим пользователем
+	owner := fsutil.Keep
+	if sys, ok := st.Sys().(*syscall.Stat_t); ok {
+		owner = fsutil.Owner{UID: int(sys.Uid), GID: int(sys.Gid)}
+	}
+	unit := "openflux-node@" + ch
+	apply := func(data []byte) bool {
+		if fsutil.WriteAtomicOwned(path, data, st.Mode().Perm(), owner) != nil {
+			return false
+		}
+		res, err := shell.Exec(ctx, time.Minute, nil, "systemctl", "restart", unit)
+		if err != nil || res.ExitCode != 0 {
+			return false
+		}
+		time.Sleep(4 * time.Second) // как установщик: сразу после запуска служба ещё "active"
+		return strings.TrimSpace(shell.Out(ctx, "systemctl", "is-active", unit)) == "active"
+	}
+	log("приоритет доски - выше документов")
+	if !apply([]byte(conf)) {
+		apply(old)
+		return errors.New("канал не поднялся с новым приоритетом доски, возвращён прежний")
+	}
+	return nil
 }
 
 // ofEnsureCurrent - установщик и ядро закреплённой версии, автообновление выключено. Чужой или
@@ -675,7 +756,7 @@ func randAlnum(n int) string {
 
 // ofCheckTransports - ссылки (документы, Телемост, доска) и комнаты, как их проверяет
 // node-install.sh; значения идут в файл построчно, поэтому перевод строки отсекает уже регулярка.
-// Комнаты cups.online и Avito: "auto" - создать, "keep" (только configure) - оставить нынешние.
+// Комнаты: "auto" - создать (cups.online), "keep" (только configure) - оставить нынешние.
 func ofCheckTransports(req OfRequest, configure bool) error {
 	if req.Vyandex != "" && !reOfYandex.MatchString(req.Vyandex) {
 		return errors.New("Яндекс Документ: ссылка вида https://docs.yandex.ru/edit/d/...")
@@ -751,74 +832,6 @@ func ofRooms(ctx context.Context, log func(string)) (string, error) {
 	return base64.RawURLEncoding.EncodeToString(raw), nil
 }
 
-// Комнаты Avito Code: анонимный POST /web/1/code/room отдаёт id комнаты. Так их создаёт ядро
-// OpenFlux (transport/avito, CreateRoomList: 2 x 8 комнат - половина на передачу, половина на
-// приём, пауза 300 мс) и упаковывает списком v2 (полосы по комнатам) - здесь то же.
-const (
-	ofAvitoURL       = "https://code.avito.ru"
-	ofAvitoUA        = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0"
-	ofAvitoRoomCount = 16
-)
-
-// ofAvitoRoomsBase - адрес Avito Code (тест подменяет).
-var ofAvitoRoomsBase = ofAvitoURL
-
-func ofAvitoRooms(ctx context.Context, log func(string)) (string, error) {
-	var ids []string
-	var lastErr error
-	for i := 0; i < ofAvitoRoomCount; i++ {
-		id, err := ofAvitoRoom(ctx)
-		if err != nil {
-			// ограничение частоты или отказ - дальше так же; канал без Avito или с теми, что есть
-			lastErr = err
-			break
-		}
-		ids = append(ids, id)
-		select {
-		case <-ctx.Done():
-			return "", ctx.Err()
-		case <-time.After(300 * time.Millisecond):
-		}
-	}
-	// полоса - пара комнат (передача и приём): одной комнаты мало
-	if len(ids) < 2 {
-		if lastErr != nil && (strings.Contains(lastErr.Error(), "429") || strings.Contains(lastErr.Error(), "503")) {
-			return "", errors.New("Avito временно не даёт новых комнат этому адресу (ограничение частоты)")
-		}
-		return "", fmt.Errorf("комнаты Avito не созданы: %v", lastErr)
-	}
-	ids = ids[:len(ids)/2*2]
-	log(fmt.Sprintf("Avito: комнат %d", len(ids)))
-	raw, _ := json.Marshal(map[string]any{"v": 2, "rooms": ids})
-	return base64.RawURLEncoding.EncodeToString(raw), nil
-}
-
-func ofAvitoRoom(ctx context.Context) (string, error) {
-	c, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	rq, _ := http.NewRequestWithContext(c, http.MethodPost, ofAvitoRoomsBase+"/web/1/code/room", nil)
-	rq.Header.Set("User-Agent", ofAvitoUA)
-	rq.Header.Set("Origin", ofAvitoRoomsBase)
-	resp, err := http.DefaultClient.Do(rq)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if resp.StatusCode != 200 {
-		return "", fmt.Errorf("Avito ответил %d", resp.StatusCode)
-	}
-	var r struct {
-		Room struct {
-			ID string `json:"id"`
-		} `json:"room"`
-	}
-	if json.Unmarshal(b, &r) != nil || !reOfRooms.MatchString(r.Room.ID) {
-		return "", errors.New("Avito: в ответе нет id комнаты")
-	}
-	return r.Room.ID, nil
-}
-
 func ofCupsRoom(ctx context.Context) (string, error) {
 	c, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -871,7 +884,7 @@ func ofConfigure(ctx context.Context, req OfRequest, log func(string), stream fu
 		}
 	}
 	req.Cupsonline = ofAutoRooms(ctx, log, req.Cupsonline, curCups, ofRooms, "cups.online")
-	req.Avito = ofAutoRooms(ctx, log, req.Avito, curAvito, ofAvitoRooms, "Avito")
+	req.Avito = ofAvitoKeep(req.Avito, curAvito)
 	lines := ofTransportLines(req)
 	if len(lines) == 0 {
 		// установщик не принимает канал из одного прямого подключения: комнаты не дались, а
@@ -885,6 +898,9 @@ func ofConfigure(ctx context.Context, req OfRequest, log func(string), stream fu
 	}
 	defer os.Remove(conf)
 	if _, err := ofScript(ctx, ofInstaller, log, stream, 3*time.Minute, "set-transports", conf); err != nil {
+		return nil, err
+	}
+	if err := ofRaiseBoards(ctx, req.Channel, log); err != nil {
 		return nil, err
 	}
 	return map[string]any{"channel": req.Channel, "cupsonline": req.Cupsonline != "", "avito": req.Avito != ""}, nil

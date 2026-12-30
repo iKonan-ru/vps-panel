@@ -24,22 +24,22 @@ describe('ofEnsure: cups.online отказал на проходе', () => {
     const first = await ofEnsure(deps, row, { channels: [] } as never, c, b('vp-1'), pass);
     const second = await ofEnsure(deps, row, { channels: [] } as never, c, b('vp-2'), pass);
     expect(calls.map((x) => x.cupsonline)).toEqual(['auto', '']);
-    // Avito на этом проходе не отказывал - у второго канала его комнаты по-прежнему просятся
-    expect(calls.map((x) => x.avito)).toEqual(['auto', '']);
+    // без входа Avito комнат не создаёт - не просим
+    expect(calls.map((x) => x.avito)).toEqual([undefined, undefined]);
     expect(pass.cupsOff).toBe(true);
     expect(first.warning).toContain('cups.online');
     expect(second.warning).toContain('ограничил частоту');
     expect(second.links).toEqual(['openflux://x']);
   });
 
-  it('выданный канал без Avito (вариант б): перенастройка с новыми транспортами и новая ссылка', async () => {
+  it('выданный канал без Телемоста и доски: перенастройка с новыми транспортами и новая ссылка', async () => {
     const calls: Record<string, unknown>[] = [];
     let link = 0;
     const registry = {
       request: async (_id: string, method: string, params: Record<string, unknown>) => {
         if (method === 'openflux.link') return { link: `openflux://new-${++link}` };
         calls.push(params);
-        return { cupsonline: true, avito: false };
+        return { cupsonline: true };
       },
     } as unknown as AgentRegistry;
     const db = createDb(':memory:');
@@ -64,7 +64,7 @@ describe('ofEnsure: cups.online отказал на проходе', () => {
         },
       ],
     } as never;
-    const pass = { cupsOff: false, avitoOff: false };
+    const pass = { cupsOff: false };
     const r = await ofEnsure(
       deps,
       row,
@@ -82,13 +82,42 @@ describe('ofEnsure: cups.online отказал на проходе', () => {
         telemost: 'https://telemost.yandex.ru/j/12345678901234',
         boards: 'https://boards.yandex.ru/whiteboard/?hash=0123456789abcdef0123456789abcdef',
         cupsonline: 'keep',
-        avito: 'auto',
+        avito: '',
       },
     ]);
     expect(r.links).toEqual(['openflux://new-1']);
-    // Avito не выдал комнат - причина в warning, на проходе больше не просить
-    expect(r.warning).toContain('Avito');
-    expect(pass.avitoOff).toBe(true);
+    expect(r.warning).toBe('');
+  });
+
+  it('приоритеты канала прежние: перенастройка, комнаты остаются; выключенный клиент - без неё', async () => {
+    const run = async (enabled: boolean, outdated: boolean) => {
+      const calls: Record<string, unknown>[] = [];
+      const registry = {
+        request: async (_id: string, method: string, params: Record<string, unknown>) => {
+          if (method === 'openflux.link') return { link: 'openflux://new' };
+          calls.push(params);
+          return { cupsonline: true, avito: true };
+        },
+      } as unknown as AgentRegistry;
+      const deps = { db: createDb(':memory:'), box: new SecretBox('x'.repeat(32)), registry };
+      const row = { id: 's1', name: 'Hoster', host: '1.1.1.1', provider: '', country: '' } as never;
+      const transports = [{ type: 'direct' }, { type: 'cupsonline' }, { type: 'avito' }];
+      const st = { channels: [{ channel: 'vp-5', enabled, outdated, transports }] } as never;
+      const b = { id: 'vp-5', ref: 'vp-5', links: ['openflux://old'], secret: '' } as never;
+      const r = await ofEnsure(deps, row, st, { enabled } as never, b);
+      return { calls, links: r.links };
+    };
+    const on = await run(true, true);
+    expect(on.calls).toMatchObject([{ op: 'configure', cupsonline: 'keep', avito: 'keep' }]);
+    expect(on.links).toEqual(['openflux://new']);
+    for (const [enabled, outdated] of [
+      [true, false],
+      [false, true],
+    ] as const) {
+      const r = await run(enabled, outdated);
+      expect(r.calls).toEqual([]);
+      expect(r.links).toEqual(['openflux://old']);
+    }
   });
 
   it('канал появился после снимка ("уже есть на сервере") - дальше как с существующим', async () => {

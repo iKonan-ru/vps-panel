@@ -71,6 +71,8 @@ export interface OfStatus {
     state: string;
     enabled: boolean;
     transports?: { type: string }[];
+    /** Приоритеты не те, что ставит агент (агент старой версии не сообщает). */
+    outdated?: boolean;
   }[];
 }
 
@@ -450,23 +452,16 @@ export async function xuiRemove(api: XuiCall, email: string) {
   throw new Error(`3X-UI (clients/del): ${env?.msg ?? r.status}`);
 }
 
-/** Комнаты, которые создаёт сервер: cups.online и Avito (у каждого своё ограничение частоты). */
-const OF_ROOMS = [
-  { key: 'cupsonline', off: 'cupsOff', title: 'cups.online' },
-  { key: 'avito', off: 'avitoOff', title: 'Avito' },
-] as const;
-
-/** Общее на проход по серверу: сервис комнат уже отказал - комнаты у него не просить. */
+/** Общее на проход по серверу: cups.online уже отказал - комнаты у него не просить. */
 export interface OfPass {
   cupsOff: boolean;
-  avitoOff?: boolean;
 }
 
 /**
  * Канал OpenFlux устройства на сервере. Транспорты: ресурсы из пула (документы Яндекса и Mail.ru,
- * Телемост, Яндекс Доска - по одному на канал, если в пуле есть свободные), комнаты cups.online и
- * Avito (создаёт сервер) и прямое подключение. Нет канала - создать; есть, но транспорты не те -
- * перенастроить установщиком (ключ, порт и контекст остаются, ссылка новая: в ней список
+ * Телемост, Яндекс Доска - по одному на канал, если в пуле есть свободные), комнаты cups.online
+ * (создаёт сервер) и прямое подключение. Нет канала - создать; есть, но транспорты или приоритеты
+ * не те - перенастроить установщиком (ключ, порт и контекст остаются, ссылка новая: в ней список
  * транспортов); вкл/выкл по клиенту. Какие ресурсы стоят в канале - в secret привязки
  * (зашифровано). Комнаты не создались (сервис ограничивает частоту) - канал работает без них,
  * причина - в warning, повтор - позже. Имя профиля - "флаг Страна :: Сервер".
@@ -489,29 +484,22 @@ export async function ofEnsure(
   let links = b.links;
   const warnings: string[] = [];
   /** Комнаты по ответу агента: не создались - причина и больше на этом проходе не просить. */
-  const rooms = (asked: Record<string, string>, r: Record<string, unknown>) => {
-    for (const k of OF_ROOMS) {
-      if (asked[k.key] === 'auto' && r[k.key] !== true) {
-        warnings.push(`${k.title} не выдал комнаты, канал пока без них, повтор позже`);
-        pass[k.off] = true;
-      }
+  const rooms = (asked: string, r: Record<string, unknown>) => {
+    if (asked === 'auto' && r.cupsonline !== true) {
+      warnings.push('cups.online не выдал комнаты, канал пока без них, повтор позже');
+      pass.cupsOff = true;
     }
   };
-  const roomReq = (has: (key: string) => boolean) => {
-    const asked: Record<string, string> = {};
-    for (const k of OF_ROOMS) {
-      if (has(k.key)) asked[k.key] = 'keep';
-      else if (pass[k.off]) {
-        asked[k.key] = '';
-        warnings.push(`${k.title} ограничил частоту, канал пока без комнат, повтор позже`);
-      } else asked[k.key] = 'auto';
-    }
-    return asked;
+  const roomReq = (has: boolean) => {
+    if (has) return 'keep';
+    if (!pass.cupsOff) return 'auto';
+    warnings.push('cups.online ограничил частоту, канал пока без комнат, повтор позже');
+    return '';
   };
   if (!ch) {
     try {
-      const asked = roomReq(() => false);
-      const r = await exec({ op: 'create', channel: b.ref, ...want, ...asked });
+      const asked = roomReq(false);
+      const r = await exec({ op: 'create', channel: b.ref, ...want, cupsonline: asked });
       rooms(asked, r);
       if (!c.enabled) await exec({ op: 'disable', channel: b.ref });
       links = [];
@@ -536,10 +524,17 @@ export async function ofEnsure(
     const docsChanged = OF_DOC_KINDS.some(
       (k) => want[k] !== (had?.[k] ?? '') || Boolean(want[k]) !== types.has(k),
     );
-    const asked = roomReq((k) => types.has(k));
-    const needRooms = OF_ROOMS.some((k) => asked[k.key] === 'auto');
-    if (docsChanged || needRooms) {
-      const r = await exec({ op: 'configure', channel: b.ref, ...want, ...asked });
+    const asked = roomReq(types.has('cupsonline'));
+    // перенастройка запускает канал: ради одних приоритетов выключенного клиента не трогаем
+    if (docsChanged || asked === 'auto' || (ch.outdated && c.enabled)) {
+      const r = await exec({
+        op: 'configure',
+        channel: b.ref,
+        ...want,
+        cupsonline: asked,
+        // новых комнат Avito без входа не создать, прежние остаются
+        avito: types.has('avito') ? 'keep' : '',
+      });
       rooms(asked, r);
       links = [];
     }

@@ -315,7 +315,6 @@ function ChannelForm({
     telemost: string;
     boards: string;
     cupsonline: string;
-    avito: string;
   }) => Promise<void>;
 }) {
   const [vyandex, setVyandex] = useState('');
@@ -323,7 +322,6 @@ function ChannelForm({
   const [telemost, setTelemost] = useState('');
   const [boards, setBoards] = useState('');
   const [cups, setCups] = useState(true);
-  const [avito, setAvito] = useState(true);
   const save = useAction();
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -334,7 +332,6 @@ function ChannelForm({
         telemost: telemost.trim(),
         boards: boards.trim(),
         cupsonline: cups ? 'auto' : '',
-        avito: avito ? 'auto' : '',
       }),
     );
   }
@@ -344,7 +341,6 @@ function ChannelForm({
         Прямое подключение есть всегда, остальное&nbsp;&mdash; запасные транспорты.
       </div>
       <Checkbox checked={cups} onChange={() => setCups(!cups)} label="Комнаты cups.online" />
-      <Checkbox checked={avito} onChange={() => setAvito(!avito)} label="Комнаты Avito" />
       <Field label="Яндекс Документ (необязательно)" htmlFor="of-ya">
         <Input
           id="of-ya"

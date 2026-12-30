@@ -68,7 +68,7 @@ export async function openfluxRoutes(app: FastifyInstance, opts: ServerRouteOpts
     z.object({
       op: z.literal('create'),
       channel: OfChannelName.optional(),
-      // как в node-install.sh; комнаты cups.online и Avito - "auto" (создаст сервер) или список
+      // как в node-install.sh; комнаты cups.online - "auto" (создаст сервер) или список
       vyandex: z
         .string()
         .trim()
@@ -107,12 +107,6 @@ export async function openfluxRoutes(app: FastifyInstance, opts: ServerRouteOpts
         .regex(/^(auto|[A-Za-z0-9_-]{8,})?$/, 'cups.online: auto или список комнат')
         .max(4096)
         .default(''),
-      avito: z
-        .string()
-        .trim()
-        .regex(/^(auto|[A-Za-z0-9_-]{8,})?$/, 'Avito: auto или список комнат')
-        .max(4096)
-        .default(''),
     }),
   ]);
 
@@ -132,7 +126,6 @@ export async function openfluxRoutes(app: FastifyInstance, opts: ServerRouteOpts
                 body.mailru && 'mailru',
                 body.telemost && 'telemost',
                 body.boards && 'boards',
-                body.avito && 'avito',
                 body.cupsonline && 'cupsonline',
                 'direct',
               ].filter(Boolean),

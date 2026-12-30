@@ -8,8 +8,8 @@ import { PROLOGUE } from './util.js';
  * выключено: ядро закреплено установщиком и обновляется вместе с панелью.
  */
 const INSTALLER_URL =
-  'https://raw.githubusercontent.com/p1neappleXpress/OpenFlux/e9c29ad968606696802ee2921958a6be294c515d/deploy/node-install.sh';
-const INSTALLER_SHA256 = 'f13d05c9876e823a187ce7976d78278f117b725f259dd4f3e250389b538ad0e6';
+  'https://raw.githubusercontent.com/meepo161/OpenFlux/544a514c819b4a4a75a6b2c0b302540cb8d2024c/deploy/node-install.sh';
+const INSTALLER_SHA256 = '84afc2b39fe84e08305b33267800013c154622a3e2265520292e4f6d3d05e2b6';
 const INSTALLED = '/opt/openflux-node/node-install.sh';
 
 /** Скачать установщик в $OF_INST и сверить sha256. */
@@ -38,26 +38,6 @@ const CUPS_ROOMS = `of_cups_rooms() {
 }
 `;
 
-/**
- * Комнаты Avito Code: как агент (ofAvitoRooms) - анонимный POST /web/1/code/room, 16 комнат (пары
- * передача и приём), список v2 base64url(JSON); отказ - с теми, что есть, меньше пары - без Avito.
- */
-const AVITO_ROOMS = `of_avito_rooms() {
-  local ids="" id n=0 i
-  for i in $(seq 1 16); do
-    id=$(curl -fsS --max-time 30 -X POST -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0" \
-      -H 'Origin: https://code.avito.ru' https://code.avito.ru/web/1/code/room 2>/dev/null \
-      | grep -oE '"room":\\{"id":"[A-Za-z0-9_-]+"' | grep -oE '[A-Za-z0-9_-]+"$' | tr -d '"' || true)
-    [ -n "$id" ] || break
-    ids="\${ids:+$ids,}\\"$id\\""; n=$((n + 1))
-    sleep 0.3
-  done
-  [ "$n" -ge 2 ] || return 0
-  [ $((n % 2)) = 0 ] || ids="\${ids%,*}"
-  printf '{"v":2,"rooms":[%s]}' "$ids" | base64 -w0 | tr '+/' '-_' | tr -d '='
-}
-`;
-
 export const openfluxCmd: CommandDef = {
   id: 'openflux',
   title: 'OpenFlux',
@@ -78,17 +58,6 @@ export const openfluxCmd: CommandDef = {
     {
       name: 'OF_CUPS',
       label: 'Комнаты cups.online',
-      type: 'select',
-      default: 'yes',
-      hint: 'запасной транспорт',
-      options: [
-        { value: 'yes', label: 'создать' },
-        { value: 'no', label: 'не создавать' },
-      ],
-    },
-    {
-      name: 'OF_AVITO',
-      label: 'Комнаты Avito',
       type: 'select',
       default: 'yes',
       hint: 'запасной транспорт',
@@ -134,18 +103,12 @@ export const openfluxCmd: CommandDef = {
   script: `${PROLOGUE}
 need curl || apt_install curl
 say "Скачиваю установщик OpenFlux (закреплённый коммит, проверка sha256)"
-${FETCH_INSTALLER}${CUPS_ROOMS}${AVITO_ROOMS}
+${FETCH_INSTALLER}${CUPS_ROOMS}
 OF_ROOMS=""
 if [ "$OF_CUPS" = "yes" ]; then
   say "Создаю комнаты cups.online"
   OF_ROOMS=$(of_cups_rooms)
   [ -n "$OF_ROOMS" ] && echo "комнаты созданы" || echo "cups.online не отдал комнат - канал будет без них"
-fi
-OF_AVITO_ROOMS=""
-if [ "$OF_AVITO" = "yes" ]; then
-  say "Создаю комнаты Avito"
-  OF_AVITO_ROOMS=$(of_avito_rooms)
-  [ -n "$OF_AVITO_ROOMS" ] && echo "комнаты созданы" || echo "Avito не отдал комнат - канал будет без них"
 fi
 say "План установщика"
 plan=$(printf 'channel=%s\\n' "$OF_CHANNEL" | sh "$OF_INST" plan) || { echo "$plan" >&2; exit 3; }
@@ -162,13 +125,17 @@ cfg=$(mktemp /root/openflux-cfg-XXXXXX)
   [ -n "$OF_MAILRU" ] && printf 'mailru=%s\\n' "$OF_MAILRU"
   [ -n "$OF_TELEMOST" ] && printf 'telemost=%s\\n' "$OF_TELEMOST"
   [ -n "$OF_BOARDS" ] && printf 'boards=%s\\n' "$OF_BOARDS"
-  [ -n "$OF_AVITO_ROOMS" ] && printf 'avito=%s\\n' "$OF_AVITO_ROOMS"
   [ -n "$OF_ROOMS" ] && printf 'cupsonline=%s\\n' "$OF_ROOMS"
   printf 'autoupdate=no\\n'
 } > "$cfg"
 # установщик читает конфигурацию из файла 0600 и сам его удаляет
 apt_wait
 sh "$OF_INST" apply "$cfg"
+if [ -n "$OF_BOARDS" ]; then
+  # доска - выше документов, как у агента (ofBoardsPriority): своих приоритетов установщик не принимает
+  sed -i '/^\\[Transport boards]$/,/^$/s/^Priority = .*/Priority = 105/' "/etc/openflux-node/$OF_CHANNEL/node.conf"
+  systemctl restart "openflux-node@$OF_CHANNEL"
+fi
 say "Каналы на сервере"
 sh "$OF_INST" list
 say "Готово"
@@ -181,12 +148,10 @@ case "$(uname -m)" in x86_64|aarch64|armv7l) echo "OK|архитектура $(u
   plan: (a) => [
     'Скачать установщик OpenFlux и проверить контрольную сумму',
     a.OF_CUPS === 'yes' ? 'Создать комнаты cups.online' : 'Без комнат cups.online',
-    a.OF_AVITO === 'yes' ? 'Создать комнаты Avito' : 'Без комнат Avito',
     `Установить OpenFlux и канал ${a.OF_CHANNEL} на свободном порту`,
     [
       'Транспорты: прямое подключение',
       a.OF_CUPS === 'yes' ? 'cups.online' : '',
-      a.OF_AVITO === 'yes' ? 'Avito' : '',
       a.OF_VYANDEX ? 'Яндекс Документ' : '',
       a.OF_MAILRU ? 'документ Mail.ru' : '',
       a.OF_TELEMOST ? 'Телемост' : '',
