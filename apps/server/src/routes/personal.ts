@@ -98,8 +98,14 @@ export async function personalRoutes(
       .select({ b: gclientBindings, s: servers })
       .from(gclientBindings)
       .innerJoin(servers, eq(servers.id, gclientBindings.serverId))
-      // сервер выключен из глобальных клиентов - на странице его нет, как и в подписке
-      .where(and(eq(gclientBindings.clientId, c.id), eq(servers.gclients, true)))
+      // сервер выключен из глобальных клиентов или на паузе - на странице его нет, как и в подписке
+      .where(
+        and(
+          eq(gclientBindings.clientId, c.id),
+          eq(servers.gclients, true),
+          isNull(servers.pausedAt),
+        ),
+      )
       .all()
       .sort((x, y) => x.s.name.localeCompare(y.s.name));
     const devices = db
@@ -330,7 +336,7 @@ ${steps('Как установить в Chrome', [
       : undefined;
     const device = [deviceOf(d?.type)?.title, d?.name].filter(Boolean).join(': ');
     const type = d?.type ?? '';
-    if (!registry.isOnline(row.s.id)) return { c, row, device, type, cfg: null };
+    if (row.s.pausedAt || !registry.isOnline(row.s.id)) return { c, row, device, type, cfg: null };
     const cfg = await awgClientConfigs({
       db,
       registry,

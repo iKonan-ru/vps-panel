@@ -18,6 +18,7 @@ import { SubAppPicker } from '@/components/clients/sub-app-picker';
 import { SyncPanel } from '@/components/clients/sync-panel';
 import { ClientConfig } from '@/components/links/awg-config';
 import { ServerOrigin } from '@/components/server-origin';
+import { PausedChip } from '@/components/server-status';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -309,6 +310,7 @@ export function ClientPage() {
                 </Link>
                 <ServerOrigin id={serverId} className="pt-1 sm:max-w-full sm:truncate sm:pt-0" />
                 <ServerOnlineMark serverId={serverId} live={live} />
+                <PausedChip s={servers?.find((s) => s.id === serverId)} />
               </div>
               <div className="flex min-w-0 grow flex-col gap-1.5">
                 <div className="flex flex-wrap gap-1.5">

@@ -10,7 +10,7 @@ import type {
   CascadesView,
   Listener,
 } from '@vps/protocol';
-import { and, eq, or } from 'drizzle-orm';
+import { and, eq, isNotNull, or } from 'drizzle-orm';
 import type { AgentRegistry } from '../agents/registry.js';
 import type { Db } from '../db/index.js';
 import { cascades, gclientBindings, servers } from '../db/schema.js';
@@ -301,9 +301,24 @@ export class Cascades {
       throw fail(409, 'сервер участвует в очистке; изменение связей недоступно');
   }
 
-  /** Маршруты MTProxyL входа: отметки, ошибки каскадов и не прошедшие проверку выходы. */
+  /** Серверы на паузе: Telegram через них не идёт, их каскады не проверяются. */
+  private paused(): Set<string> {
+    return new Set(
+      this.d.db
+        .select({ id: servers.id })
+        .from(servers)
+        .where(isNotNull(servers.pausedAt))
+        .all()
+        .map((s) => s.id),
+    );
+  }
+
+  /** Маршруты MTProxyL входа: отметки, ошибки каскадов, выходы на паузе и не прошедшие проверку. */
   private tgWant(entryId: string) {
-    return tgUpstreams(this.rows(eq(cascades.entryServerId, entryId)), this.tgDown);
+    const rows = this.rows(eq(cascades.entryServerId, entryId));
+    const paused = this.paused();
+    const off = rows.filter((r) => paused.has(r.exitServerId)).map((r) => r.id);
+    return tgUpstreams(rows, new Set([...this.tgDown, ...off]));
   }
 
   private view(r: Row): CascadeView {
@@ -1381,7 +1396,9 @@ export class Cascades {
     const changed = new Set<string>();
     try {
       const { registry, db } = this.d;
+      const paused = this.paused();
       for (const r of this.rows()) {
+        if (paused.has(r.entryServerId) || paused.has(r.exitServerId)) continue;
         if (!registry.isOnline(r.entryServerId) || !registry.supports(r.entryServerId, 'xui.form'))
           continue;
         if (
@@ -1583,8 +1600,8 @@ export class Cascades {
     for (const id of entries) void this.syncEntry(id);
   }
 
-  /** Адрес сервера сменился: каскады с выходом через него - сверка их входов. */
-  afterAddressChange(serverId: string) {
+  /** Адрес сервера сменился или его поставили на паузу: сверка входов каскадов через него. */
+  afterExitChange(serverId: string) {
     for (const id of new Set(
       this.rows(eq(cascades.exitServerId, serverId)).map((r) => r.entryServerId),
     ))

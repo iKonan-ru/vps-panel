@@ -192,6 +192,13 @@ export class Notifier {
     );
   }
 
+  /** На паузе сервер может быть недоступен: "не в сети" и "не виден" о нём не уведомляют. */
+  private paused(id: string): boolean {
+    return Boolean(
+      this.db.select({ at: servers.pausedAt }).from(servers).where(eq(servers.id, id)).get()?.at,
+    );
+  }
+
   private async onOffline(id: string) {
     if (!this.exists(id)) return;
     const st = await this.tg.settings();
@@ -208,6 +215,7 @@ export class Notifier {
     this.offlineTimers.delete(id);
     if (!this.exists(id)) return;
     if (this.registry.isOnline(id) || this.registry.isUpdating(id)) return;
+    if (this.paused(id)) return;
     if (!(await this.tg.wants('offline', id))) return;
     this.notifiedOffline.add(id);
     await this.tg.send(`Сервер ${await this.serverName(id)} не в сети ${minutes}\u00a0мин`, {
@@ -630,6 +638,7 @@ export class Notifier {
 
   /** Доступность из России: цель не видна две проверки подряд или снова видна. */
   async reach(id: string, note: { key: string; text: string; back: boolean }) {
+    if (!note.back && this.paused(id)) return;
     if (!(await this.tg.wants(reachEvent(note.key, note.back), id))) return;
     // "снова виден" - только если о пропаже этой цели вообще уведомляем
     if (note.back && !(await this.tg.wants(reachEvent(note.key, false), id))) return;

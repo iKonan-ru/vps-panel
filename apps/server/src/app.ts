@@ -87,6 +87,7 @@ import { probeRoutes } from './routes/probe.js';
 import { proxyRoutes } from './routes/proxy.js';
 import { reachRoutes } from './routes/reach.js';
 import { securityRoutes } from './routes/security.js';
+import { serverPauseRoutes } from './routes/server-pause.js';
 import { serverRoutes } from './routes/servers.js';
 import { setupRoutes } from './routes/setup.js';
 import { standardRoutes } from './routes/standard.js';
@@ -539,6 +540,7 @@ export async function buildApp(opts: AppOptions) {
     journal,
     cascades,
   });
+  await app.register(serverPauseRoutes, { db, hub, gc, reach: ruReach, journal, cascades });
   await app.register(wdttRoutes, { db, registry, hub, gc });
   await app.register(subscriptionRoutes, { db, env });
   // бэкап самой панели: раз в сутки в Telegram, по кнопке - сразу или скачиванием

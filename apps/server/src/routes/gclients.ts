@@ -569,6 +569,7 @@ export async function gclientRoutes(
         ...t.has,
         xuiExcluded: t.row.xuiExcluded,
         awgRoutersOnly: t.row.awgRoutersOnly,
+        paused: t.row.pausedAt !== null,
       })),
   );
 

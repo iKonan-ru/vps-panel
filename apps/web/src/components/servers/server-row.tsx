@@ -1,5 +1,5 @@
 import { ClientsChip, ConnsCount } from '@/components/server-conns';
-import { ServerStatusChip } from '@/components/server-status';
+import { PausedChip, ServerStatusChip } from '@/components/server-status';
 import { AttentionChips } from '@/components/servers/attention';
 import { ServerTags } from '@/components/servers/server-tags';
 import { ServiceChips } from '@/components/service-chips';
@@ -128,6 +128,7 @@ export function ServerRow({ s, i = 0, tag, onTag }: { s: ServerSummary; i?: numb
         {/* ширину держит обёртка: у ячейки рядом с колонкой w-full ширина не действует */}
         <div className="flex min-w-[210px] flex-wrap items-center gap-1.5">
           <ServerStatusChip s={s} />
+          <PausedChip s={s} />
           <ClientsChip s={s} />
         </div>
         {s.metrics && s.status === 'online' && (
@@ -194,6 +195,7 @@ export function ServerCard({ s, i = 0, tag, onTag }: { s: ServerSummary; i?: num
                 {s.name}
               </Link>
               {s.panelHost && <PanelHostChip />}
+              <PausedChip s={s} />
             </div>
             {/* хостинг - своей строкой: рядом с именем длинный сжимался в узкую колонку */}
             <HostingLine s={s} className="max-w-full" />

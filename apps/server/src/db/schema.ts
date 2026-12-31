@@ -101,6 +101,11 @@ export const servers = sqliteTable('server', {
   xuiExcluded: text('xui_excluded', { mode: 'json' }).$type<number[]>().notNull().default([]),
   /** AWG только для роутеров: пиры остальных устройств глобальных клиентов не заводятся. */
   awgRoutersOnly: integer('awg_routers_only', { mode: 'boolean' }).notNull().default(false),
+  /**
+   * На паузе с этого времени: подключения сервера не попадают в подписки, на личные страницы и в
+   * каскады, а ключи и сервисы на нём остаются; null - работает.
+   */
+  pausedAt: text('paused_at'),
   /** Адрес сервера в конфигах людей (имя под A-записью); null - host (IP). */
   clientHost: text('client_host'),
   /** Автоматические копии раз в сутки: сколько хранить; 0 - выключены. */

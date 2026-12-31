@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type Db, createDb } from '../src/db/index.js';
-import { gclientBindings, gclientDevices, gclients, servers } from '../src/db/schema.js';
+import { cascades, gclientBindings, gclientDevices, gclients, servers } from '../src/db/schema.js';
 import { countryFlag } from '../src/lib/awg-config.js';
 import {
   buildOpenfluxSubscription,
@@ -113,6 +113,69 @@ describe('buildSubscription', () => {
     expect(buildSubscription(db, 'tok')?.links).toHaveLength(2);
     db.update(gclients).set({ enabled: false }).run();
     expect(buildSubscription(db, 'tok')?.links).toEqual([]);
+  });
+});
+
+describe('пауза сервера', () => {
+  const pause = (id: string, on: boolean) =>
+    db
+      .update(servers)
+      .set({ pausedAt: on ? '2026-01-01T00:00:00.000Z' : null })
+      .where(eq(servers.id, id))
+      .run();
+
+  it('ссылок сервера и каскадов через него нет, привязки целы; после возобновления - те же', () => {
+    // порт 1 входа s1 ведёт через s2
+    db.insert(cascades)
+      .values({
+        id: 'k',
+        entryServerId: 's1',
+        entryInboundId: 1,
+        entryPort: 1,
+        exitServerId: 's2',
+        exitInboundId: 7,
+      } as never)
+      .run();
+    const before = buildSubscription(db, 'tok')?.links;
+    const bindings = db.select().from(gclientBindings).all();
+    expect(before).toHaveLength(3);
+    pause('s2', true);
+    const links = buildSubscription(db, 'tok')?.links ?? [];
+    expect(links).toHaveLength(1);
+    expect(links[0]).toContain('@1.1.1.1:2');
+    expect(db.select().from(gclientBindings).all()).toEqual(bindings);
+    pause('s2', false);
+    expect(buildSubscription(db, 'tok')?.links).toEqual(before);
+  });
+
+  it('нет и в подписках OpenFlux и WDTT; подписка OpenFlux не отзывается', () => {
+    db.insert(gclientDevices).values({ id: 'd', clientId: 'c', name: '', type: 'android' }).run();
+    const add = (service: string, link: string, deviceId: string | null = null) =>
+      db
+        .insert(gclientBindings)
+        .values({
+          id: service,
+          clientId: 'c',
+          serverId: 's1',
+          service,
+          deviceId,
+          ref: 'r',
+          links: [link],
+          state: 'ok',
+        })
+        .run();
+    add('openflux', 'openflux://x', 'd');
+    add('wdtt', 'qwdtt://config?name=x&peer=1.1.1.1:1&pass=p');
+    const counts = () => [
+      buildOpenfluxSubscription(db, 'tok', 'd')?.profiles.length,
+      buildWdttSubscription(db, 'tok')?.profiles.length,
+    ];
+    expect(counts()).toEqual([1, 1]);
+    pause('s1', true);
+    expect(counts()).toEqual([0, 0]);
+    expect(buildOpenfluxSubscription(db, 'tok', 'd')?.status).toBe('active');
+    pause('s1', false);
+    expect(counts()).toEqual([1, 1]);
   });
 });
 

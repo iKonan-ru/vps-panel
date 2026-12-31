@@ -45,6 +45,8 @@ export const actionTitles: Record<string, string> = {
   'xui:update': '3X-UI: обновление',
   'xui:xray': '3X-UI: обновление Xray',
   'server:ip': 'Смена IP-адреса сервера',
+  'server:pause': 'Приостановка сервера',
+  'server:resume': 'Возобновление сервера',
   'xui:token': '3X-UI: API-токен',
   'xui:inbound': '3X-UI: изменение inbound',
   'xui:inbound.add': '3X-UI: новые соединения VLESS',

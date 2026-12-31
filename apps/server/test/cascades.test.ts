@@ -812,6 +812,48 @@ describe('каскад Telegram', () => {
     expect(mt.want).toBe(`vpc-${sp?.id}:${sp?.telegramPort}:10`);
   });
 
+  it('выход на паузе - Telegram через другой, каскад не проверяется; после паузы - как было', async () => {
+    const { db, c, xui, done, input, mt } = await setup({ mtproxyl: true });
+    xui.exit?.inbounds.push(rawInbound(8, 8443));
+    await c.create('entry', { ...input, telegram: true });
+    await done();
+    await c.create('entry', {
+      ...input,
+      exitInboundId: 8,
+      port: 20444,
+      telegram: true,
+      telegramMain: false,
+    });
+    await done();
+    const [main, spare] = db.select().from(cascades).all();
+    const want = mt.want;
+    // основной каскад ведёт через отдельный сервер, и он на паузе
+    db.insert(servers)
+      .values({ id: 'exit2', name: 'exit2', host: '203.0.113.30', pausedAt: 'x' } as never)
+      .run();
+    db.update(cascades)
+      .set({ exitServerId: 'exit2' })
+      .where(eq(cascades.id, main?.id ?? ''))
+      .run();
+    const v = (await c.list('entry')).cascades;
+    expect(v.find((x) => x.id === main?.id)?.telegramActive).toBe(false);
+    expect(v.find((x) => x.id === spare?.id)?.telegramActive).toBe(true);
+    const at = main?.check?.at;
+    await c.checkAll();
+    expect(
+      db
+        .select()
+        .from(cascades)
+        .where(eq(cascades.id, main?.id ?? ''))
+        .get()?.check?.at,
+    ).toBe(at);
+    db.update(servers).set({ pausedAt: null }).run();
+    expect((await c.list('entry')).cascades.find((x) => x.id === main?.id)?.telegramActive).toBe(
+      true,
+    );
+    expect(want).toContain(`vpc-${main?.id}`);
+  });
+
   it('снятие последней отметки - маршруты MTProxyL как были, socks-inbound-а нет', async () => {
     const { db, c, xui, done, input, mt } = await setup({ mtproxyl: true });
     await c.create('entry', { ...input, telegram: true });

@@ -1,7 +1,7 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { ClientsChip, ConnsCount } from '@/components/server-conns';
 import { ServerOrigin } from '@/components/server-origin';
-import { ServerStatusChip } from '@/components/server-status';
+import { PausedChip, ServerStatusChip } from '@/components/server-status';
 import { ServerActions } from '@/components/server/active-actions';
 import { AwgTab } from '@/components/server/awg/awg-tab';
 import { BackupsTab } from '@/components/server/backups-tab';
@@ -31,24 +31,29 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
+import { useConfirm } from '@/components/ui/confirm';
 import { CopyText } from '@/components/ui/copy-text';
 import { PageTitle } from '@/components/ui/page-title';
 import { LoadState } from '@/components/ui/placeholder';
 import { Presence } from '@/components/ui/presence';
 import { Tabs } from '@/components/ui/tabs';
 import { actions } from '@/lib/actions';
+import { api } from '@/lib/api';
 import { loadChunk } from '@/lib/chunk';
 import { cn } from '@/lib/cn';
 import { agentVersionShort, cap, uptime } from '@/lib/format';
 import { showAction, useActionRunning } from '@/lib/server-actions';
 import { serverLock, useServer } from '@/lib/servers';
 import { useAction } from '@/lib/use-action';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { type ServerDetail, cpuModelLabel } from '@vps/protocol';
 import {
   ArrowLeftRight,
   ChevronDown,
+  Pause,
   Pencil,
+  Play,
   Power,
   RefreshCw,
   Trash2,
@@ -133,6 +138,9 @@ export function ServerPage() {
   const [reinstall, setReinstall] = useState(false);
   const [remove, setRemove] = useState(false);
   const agentStart = useAction();
+  const pause = useAction();
+  const ask = useConfirm();
+  const qc = useQueryClient();
   // обновление агента, запущенное с этой страницы: его ход - в списке под вкладками
   const [agentAction, setAgentAction] = useState<string | null>(null);
   const agentRunning = useActionRunning(id, agentAction);
@@ -148,6 +156,23 @@ export function ServerPage() {
         holds: true,
         cancel: () => actions.agentUpdateCancel(s.id),
       });
+    });
+  }
+
+  async function setPaused(paused: boolean) {
+    if (!s) return;
+    await pause.run(async () => {
+      if (
+        paused &&
+        !(await ask({
+          title: `Приостановить \u00ab${s.name}\u00bb?`,
+          text: 'Сервер пропадёт из подписок и с личных страниц, ключи и сервисы на нём останутся. Уже добавленные в приложения конфиги AWG и прокси Telegram не удалятся.',
+          okLabel: 'Приостановить',
+        }))
+      )
+        return;
+      await api(`/api/servers/${s.id}/pause`, { method: 'POST', json: { paused } });
+      await qc.invalidateQueries({ queryKey: ['servers'] });
     });
   }
 
@@ -174,6 +199,7 @@ export function ServerPage() {
             {/* плашки и карандаш переносятся вместе: один карандаш на своей строке терялся */}
             <div className="flex items-center gap-3">
               <ServerStatusChip s={s} />
+              <PausedChip s={s} />
               <ClientsChip s={s} />
               {s.panelHost && (
                 <Chip tone="accent" title="Сервер панели">
@@ -298,6 +324,20 @@ export function ServerPage() {
               disabled: lock.busy || agentUpdating,
             },
             {
+              key: 'pause',
+              label: s.pausedAt ? 'Возобновить' : 'Приостановить',
+              icon: s.pausedAt ? <Play className="size-3.5" /> : <Pause className="size-3.5" />,
+              title:
+                lock.reason ??
+                (s.pausedAt
+                  ? 'Снова выдавать сервер клиентам'
+                  : 'Временно не выдавать сервер клиентам'),
+              onClick: () => void setPaused(!s.pausedAt),
+              disabled: lock.busy || agentUpdating || pause.busy,
+              mobile: s.pausedAt !== null,
+              short: 'Возобновить',
+            },
+            {
               key: 'reboot',
               hidden: noAgent,
               label: 'Перезагрузить сервер',
@@ -342,6 +382,7 @@ export function ServerPage() {
             : 'Сервер не в сети: показаны последние данные, действия недоступны'}
         </Alert>
       )}
+      {pause.error && <Alert tone="bad">{pause.error}</Alert>}
       <ServerActions s={s} />
       {noAgent && tab !== 'log' && (
         <Alert className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -380,6 +421,8 @@ export function ServerPage() {
       <IpChangeDialog
         serverId={s.id}
         host={s.host}
+        paused={s.pausedAt !== null}
+        onResume={() => setPaused(false)}
         open={ipChange}
         onClose={() => setIpChange(false)}
       />

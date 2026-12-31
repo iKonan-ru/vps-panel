@@ -20,17 +20,30 @@ interface Step {
 export function IpChangeDialog({
   serverId,
   host,
+  paused,
+  onResume,
   open,
   onClose,
 }: {
   serverId: string;
   host: string;
+  /** Сервер на паузе: после переключения предлагается возобновить его. */
+  paused: boolean;
+  onResume: () => Promise<void>;
   open: boolean;
   onClose: () => void;
 }) {
   return (
     <Dialog open={open} onClose={onClose} title="Смена IP-адреса">
-      {open && <IpChangeForm serverId={serverId} host={host} onClose={onClose} />}
+      {open && (
+        <IpChangeForm
+          serverId={serverId}
+          host={host}
+          paused={paused}
+          onResume={onResume}
+          onClose={onClose}
+        />
+      )}
     </Dialog>
   );
 }
@@ -38,10 +51,14 @@ export function IpChangeDialog({
 function IpChangeForm({
   serverId,
   host,
+  paused,
+  onResume,
   onClose,
 }: {
   serverId: string;
   host: string;
+  paused: boolean;
+  onResume: () => Promise<void>;
   onClose: () => void;
 }) {
   const qc = useQueryClient();
@@ -76,10 +93,27 @@ function IpChangeForm({
     return (
       <div className="flex flex-col gap-3">
         <Alert tone="ok">
-          Адрес изменён на {ip.trim()}. Ссылки на личных страницах обновятся за несколько минут.
+          Адрес изменён на {ip.trim()}.{' '}
+          {paused
+            ? 'Сервер ещё на паузе.'
+            : 'Ссылки на личных страницах обновятся за несколько минут.'}
         </Alert>
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Закрыть</Button>
+          {paused && (
+            <Button
+              variant="primary"
+              disabled={op.busy}
+              onClick={() =>
+                void op.run(async () => {
+                  await onResume();
+                  onClose();
+                })
+              }
+            >
+              Возобновить
+            </Button>
+          )}
         </div>
       </div>
     );

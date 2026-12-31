@@ -19,6 +19,16 @@ function describe(s: ServerSummary): { tone: Tone; text: string } {
   return { tone: 'muted', text: 'нет агента' };
 }
 
+/** Сервер на паузе: клиентам не выдаётся. */
+export function PausedChip({ s }: { s: Pick<ServerSummary, 'pausedAt'> | undefined }) {
+  if (!s?.pausedAt) return null;
+  return (
+    <Chip tone="warn" title={`Клиентам не выдаётся, приостановлен ${ago(s.pausedAt)}`}>
+      на паузе
+    </Chip>
+  );
+}
+
 /** Состояние сервера чипом с текстом; dotOnly - только цветная точка, текст в подсказке. */
 export function ServerStatusChip({ s, dotOnly }: { s: ServerSummary; dotOnly?: boolean }) {
   const { tone, text } = describe(s);

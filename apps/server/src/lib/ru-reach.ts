@@ -1,5 +1,5 @@
 import type { ReachLevel, ReachPoint, ReachProbe, ReachTarget, ServerReach } from '@vps/protocol';
-import { eq } from 'drizzle-orm';
+import { eq, isNull } from 'drizzle-orm';
 import type { AgentRegistry } from '../agents/registry.js';
 import type { Db } from '../db/index.js';
 import { servers } from '../db/schema.js';
@@ -410,9 +410,15 @@ export class RuReach {
     return this.load()[serverId] ?? null;
   }
 
-  /** Проверка серверов на связи; staleMs - только тех, чей итог старше (пропущенные). */
+  /**
+   * Проверка серверов на связи, кроме стоящих на паузе; staleMs - только тех, чей итог старше
+   * (пропущенные).
+   */
   private async checkAll(staleMs?: number) {
-    const rows = await this.db.select({ id: servers.id }).from(servers);
+    const rows = await this.db
+      .select({ id: servers.id })
+      .from(servers)
+      .where(isNull(servers.pausedAt));
     const store = this.load();
     const token = this.tokenSet();
     const skipped = rows.filter(

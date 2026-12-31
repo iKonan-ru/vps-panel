@@ -83,6 +83,7 @@ export function toSummary(
     tags: row.tags,
     status: online ? 'online' : row.agentTokenHash ? 'offline' : 'no-agent',
     lastSeenAt: row.lastSeenAt,
+    pausedAt: row.pausedAt,
     agentVersion: row.agentVersion,
     agentUpdating: registry.isUpdating(row.id),
     agentUpdateAvailable: Boolean(

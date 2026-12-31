@@ -27,6 +27,8 @@ export const ServerSummarySchema = z.object({
   tags: z.array(z.string()),
   status: ServerStatusSchema,
   lastSeenAt: z.string().nullable(),
+  /** С какого времени на паузе: клиентам сервер не выдаётся; null - работает. */
+  pausedAt: z.string().nullable().default(null),
   agentVersion: z.string().nullable(),
   /** Есть более новая сборка агента в панели. */
   agentUpdateAvailable: z.boolean().default(false),

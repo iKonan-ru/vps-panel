@@ -276,6 +276,7 @@ describe('bot codec and views', () => {
     sshPort: 22,
     tags: [],
     lastSeenAt: null,
+    pausedAt: null,
     agentVersion: '1',
     agentUpdateAvailable: false,
     agentUpdating: false,

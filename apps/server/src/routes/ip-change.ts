@@ -56,7 +56,7 @@ export async function ipChangeRoutes(
     reach: RuReach;
     journal: ReturnType<typeof actionJournal>;
     /** Каскады через этот сервер: адрес выхода в outbound-ах входов. */
-    cascades?: Pick<Cascades, 'afterAddressChange'>;
+    cascades?: Pick<Cascades, 'afterExitChange'>;
   },
 ) {
   const { db, registry, hub, gc, xray, reach, journal } = opts;
@@ -160,7 +160,7 @@ export async function ipChangeRoutes(
           .join('\n'),
     );
     gc.kick();
-    opts.cascades?.afterAddressChange(id);
+    opts.cascades?.afterExitChange(id);
     void reach.check(id).catch(() => undefined);
     app.log.info({ serverId: id, from: row.host, to: ip }, 'смена IP сервера');
     return { ok: true, steps };

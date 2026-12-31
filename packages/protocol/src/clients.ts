@@ -195,6 +195,8 @@ export interface GServer {
   xuiExcluded: number[];
   /** AWG только для роутеров: пиры остальных устройств на сервере не заводятся */
   awgRoutersOnly: boolean;
+  /** на паузе: заведённое остаётся, но клиентам не выдаётся */
+  paused: boolean;
 }
 
 /**

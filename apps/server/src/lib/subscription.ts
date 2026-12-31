@@ -55,12 +55,13 @@ export function buildSubscription(db: Db, token: string): { name: string; links:
     .from(gclientBindings)
     .innerJoin(servers, eq(servers.id, gclientBindings.serverId))
     // сервер выключен из глобальных клиентов (перед удалением) - его ссылок в подписке нет,
-    // даже пока он офлайн и сверка не убрала привязки
+    // даже пока он офлайн и сверка не убрала привязки; на паузе - тоже нет, но привязки остаются
     .where(
       and(
         eq(gclientBindings.clientId, c.id),
         eq(gclientBindings.service, 'xui'),
         eq(servers.gclients, true),
+        isNull(servers.pausedAt),
       ),
     )
     .all();
@@ -73,7 +74,11 @@ export function buildSubscription(db: Db, token: string): { name: string; links:
   );
   // каскады: порт inbound-а входа -> выход (ссылка через вход подписывается по выходу)
   const via = new Map<string, Map<number, string>>();
+  // выход на паузе - ссылки через него с входа тоже не выдаются
+  const pausedVia = new Set<string>();
   for (const r of db.select().from(cascades).all()) {
+    if (r.entryPort && byId.get(r.exitServerId)?.pausedAt)
+      pausedVia.add(`${r.entryServerId}:${r.entryPort}`);
     // каскад с ошибкой не ведёт через выход: такую ссылку с входом в подписи не подписываем
     if (!r.entryPort || r.error) continue;
     const m = via.get(r.entryServerId) ?? new Map<number, string>();
@@ -87,7 +92,8 @@ export function buildSubscription(db: Db, token: string): { name: string; links:
       country: s.country,
       serverName: s.name,
     });
-    for (const l of b.links) {
+    const links = b.links.filter((l) => !pausedVia.has(`${s.id}:${linkPort(l)}`));
+    for (const l of links) {
       const exit = byId.get(via.get(s.id)?.get(linkPort(l)) ?? '');
       if (exit) {
         // каскадная ссылка - сразу после прямых ссылок своего выхода
@@ -116,7 +122,7 @@ export function buildSubscription(db: Db, token: string): { name: string; links:
           host: clientHost(s),
           title,
           email: b.ref,
-          withInbound: b.links.filter((x) => !via.get(s.id)?.has(linkPort(x))).length > 1,
+          withInbound: links.filter((x) => !via.get(s.id)?.has(linkPort(x))).length > 1,
         }),
       });
     }
@@ -165,6 +171,7 @@ export function buildWdttSubscription(
         eq(gclientBindings.clientId, c.id),
         eq(gclientBindings.service, 'wdtt'),
         eq(servers.gclients, true),
+        isNull(servers.pausedAt),
       ),
     )
     .all()
@@ -230,6 +237,7 @@ export function buildOpenfluxSubscription(
         eq(gclientBindings.deviceId, d.id),
         eq(gclientBindings.service, 'openflux'),
         eq(servers.gclients, true),
+        isNull(servers.pausedAt),
       ),
     )
     .all()
@@ -294,6 +302,7 @@ export function buildBrowserSubscription(
         eq(gclientBindings.service, 'naive'),
         eq(gclientBindings.state, 'ok'),
         eq(servers.gclients, true),
+        isNull(servers.pausedAt),
       ),
     )
     .all()

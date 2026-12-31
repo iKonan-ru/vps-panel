@@ -197,6 +197,12 @@ const STEPS: ((sqlite: Database.Database) => void)[] = [
     if (!dev.some((c) => c.name === 'access'))
       sqlite.exec('alter table gclient_device add column access text');
   },
+  // 33: пауза сервера - только добавление столбца
+  (sqlite) => {
+    const cols = sqlite.prepare('pragma table_info(server)').all() as { name: string }[];
+    if (!cols.some((c) => c.name === 'paused_at'))
+      sqlite.exec('alter table server add column paused_at text');
+  },
 ];
 
 /** Шаги, которых база ещё не видела, - по порядку, каждый с отметкой версии. */
