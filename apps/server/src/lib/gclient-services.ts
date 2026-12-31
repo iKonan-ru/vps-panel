@@ -462,7 +462,8 @@ export interface OfPass {
  * Телемост, Яндекс Доска - по одному на канал, если в пуле есть свободные), комнаты cups.online
  * (создаёт сервер) и прямое подключение. Нет канала - создать; есть, но транспорты или приоритеты
  * не те - перенастроить установщиком (ключ, порт и контекст остаются, ссылка новая: в ней список
- * транспортов); вкл/выкл по клиенту. Какие ресурсы стоят в канале - в secret привязки
+ * транспортов); вкл/выкл по клиенту: канал выключенного не перенастраивается (установщик его
+ * запустил бы), изменения применит включение. Какие ресурсы стоят в канале - в secret привязки
  * (зашифровано). Комнаты не создались (сервис ограничивает частоту) - канал работает без них,
  * причина - в warning, повтор - позже. Имя профиля - "флаг Страна :: Сервер".
  */
@@ -519,14 +520,17 @@ export async function ofEnsure(
       links = [];
     }
   }
-  if (ch) {
+  if (ch && !c.enabled) {
+    // служба бывает запущена и без автозапуска (enabled) - решает и состояние
+    if (ch.enabled || ch.state === 'active' || ch.state === 'activating')
+      await exec({ op: 'disable', channel: b.ref });
+  } else if (ch) {
     const types = new Set((ch.transports ?? []).map((t) => t.type));
     const docsChanged = OF_DOC_KINDS.some(
       (k) => want[k] !== (had?.[k] ?? '') || Boolean(want[k]) !== types.has(k),
     );
     const asked = roomReq(types.has('cupsonline'));
-    // перенастройка запускает канал: ради одних приоритетов выключенного клиента не трогаем
-    if (docsChanged || asked === 'auto' || (ch.outdated && c.enabled)) {
+    if (docsChanged || asked === 'auto' || ch.outdated) {
       const r = await exec({
         op: 'configure',
         channel: b.ref,
@@ -538,8 +542,7 @@ export async function ofEnsure(
       rooms(asked, r);
       links = [];
     }
-    if (ch.enabled !== c.enabled)
-      await exec({ op: c.enabled ? 'enable' : 'disable', channel: b.ref });
+    if (!ch.enabled) await exec({ op: 'enable', channel: b.ref });
   }
   if (!links.length) {
     const title = awgTunnelNames({
@@ -550,7 +553,9 @@ export async function ofEnsure(
     const r = await openfluxLink(deps.registry, row, b.ref, title);
     links = [r.link];
   }
-  return { links, secret: deps.box.seal(JSON.stringify(want)), warning: warnings.join('; ') };
+  // канал не перенастроен - в secret прежние ресурсы: по ним включение увидит разницу
+  const secret = ch && !c.enabled ? b.secret : deps.box.seal(JSON.stringify(want));
+  return { links, secret, warning: warnings.join('; ') };
 }
 
 export async function ofRemove(deps: ServiceDeps, serverId: string, ref: string) {

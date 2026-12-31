@@ -120,6 +120,44 @@ describe('ofEnsure: cups.online отказал на проходе', () => {
     }
   });
 
+  it('выключенный клиент: канал не перенастраивается и останавливается, изменения - при включении', async () => {
+    const calls: Record<string, unknown>[] = [];
+    const registry = {
+      request: async (_id: string, method: string, params: Record<string, unknown>) => {
+        if (method === 'openflux.link') return { link: 'openflux://new' };
+        calls.push(params);
+        return { cupsonline: true };
+      },
+    } as unknown as AgentRegistry;
+    const db = createDb(':memory:');
+    db.insert(servers).values({ id: 's1', name: 'S', host: '1.2.3.4' }).run();
+    db.insert(gclients).values({ id: 'c1', name: 'Иван', token: 't', slug: 'ivan-1' }).run();
+    db.insert(gclientBindings)
+      .values({ id: 'vp-6', clientId: 'c1', serverId: 's1', service: 'openflux', ref: 'vp-6' })
+      .run();
+    const { addOfDocs } = await import('../src/lib/openflux-docs.js');
+    // документ в пуле новый, комнат в канале нет - обоих поводов для перенастройки хватает
+    addOfDocs(db, 'https://telemost.yandex.ru/j/12345678901234');
+    const deps = { db, box: new SecretBox('x'.repeat(32)), registry };
+    const row = { id: 's1', name: 'Hoster', host: '1.1.1.1', provider: '', country: '' } as never;
+    const run = async (on: boolean, state: string, enabled: boolean) => {
+      calls.length = 0;
+      const st = { channels: [{ channel: 'vp-6', state, enabled, transports: [] }] } as never;
+      const b = { id: 'vp-6', ref: 'vp-6', links: ['openflux://old'], secret: '' } as never;
+      const r = await ofEnsure(deps, row, st, { enabled: on } as never, b);
+      return { ops: calls.map((x) => x.op), links: r.links, secret: r.secret };
+    };
+    const old = { links: ['openflux://old'], secret: '' };
+    expect(await run(false, 'inactive', false)).toEqual({ ops: [], ...old });
+    expect(await run(false, 'active', true)).toEqual({ ops: ['disable'], ...old });
+    // служба запущена без автозапуска
+    expect(await run(false, 'active', false)).toEqual({ ops: ['disable'], ...old });
+    const on = await run(true, 'inactive', false);
+    expect(on.ops).toEqual(['configure', 'enable']);
+    expect(on.links).toEqual(['openflux://new']);
+    expect(on.secret).not.toBe('');
+  });
+
   it('канал появился после снимка ("уже есть на сервере") - дальше как с существующим', async () => {
     const ops: string[] = [];
     const registry = {
