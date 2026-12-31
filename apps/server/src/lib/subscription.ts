@@ -1,6 +1,7 @@
+import { deviceOf } from '@vps/protocol';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db/index.js';
-import { cascades, gclientBindings, gclients, servers } from '../db/schema.js';
+import { cascades, gclientBindings, gclientDevices, gclients, servers } from '../db/schema.js';
 import { awgTunnelNames } from './awg-config.js';
 import { clientHost } from './client-host.js';
 import { parseNaiveLink } from './gclient-services.js';
@@ -171,6 +172,87 @@ export function buildWdttSubscription(
   return {
     name: c.name,
     profiles: rows.flatMap(({ b }) => (b.links[0] ? [wdttProfile(b.links[0])] : [])),
+  };
+}
+
+/**
+ * Ключ подписки OpenFlux устройства: ссылка открывает приложение, годится и для QR. Приложение
+ * для iPhone подписок не знает - null, ему только ссылки серверов.
+ */
+export function openfluxSubKey(
+  subBase: string,
+  token: string,
+  device: { id: string; type: string },
+): string | null {
+  if (deviceOf(device.type)?.os === 'ios') return null;
+  return `openflux://sub?u=${encodeURIComponent(`${subBase}/sub/${token}/openflux/${device.id}`)}`;
+}
+
+/**
+ * Подписка OpenFlux: каналы одного устройства (на канале работает одно) на всех серверах из кэша
+ * привязок. Клиент выключен или устройства нет - revoked: приложение отключится и уберёт
+ * профили, а при 404 оставило бы их. Нет клиента - null.
+ */
+export function buildOpenfluxSubscription(
+  db: Db,
+  token: string,
+  deviceId: string,
+): {
+  name: string;
+  status: 'active' | 'revoked';
+  profiles: { id: string; name: string; link: string }[];
+} | null {
+  const c = db
+    .select()
+    .from(gclients)
+    .where(and(eq(gclients.token, token), isNull(gclients.deletedAt)))
+    .get();
+  if (!c) return null;
+  const d = db
+    .select({ id: gclientDevices.id })
+    .from(gclientDevices)
+    .where(
+      and(
+        eq(gclientDevices.id, deviceId),
+        eq(gclientDevices.clientId, c.id),
+        isNull(gclientDevices.deletedAt),
+      ),
+    )
+    .get();
+  if (!c.enabled || !d) return { name: c.name, status: 'revoked', profiles: [] };
+  const rows = db
+    .select({ b: gclientBindings, s: servers })
+    .from(gclientBindings)
+    .innerJoin(servers, eq(servers.id, gclientBindings.serverId))
+    .where(
+      and(
+        eq(gclientBindings.clientId, c.id),
+        eq(gclientBindings.deviceId, d.id),
+        eq(gclientBindings.service, 'openflux'),
+        eq(servers.gclients, true),
+      ),
+    )
+    .all()
+    .sort((x, y) => x.s.name.localeCompare(y.s.name));
+  return {
+    name: c.name,
+    status: 'active',
+    // id - сервера: привязку могут завести заново, а профиль в приложении останется тем же
+    profiles: rows.flatMap(({ b, s }) =>
+      b.links[0]
+        ? [
+            {
+              id: s.id,
+              name: awgTunnelNames({
+                provider: s.provider,
+                country: s.country,
+                serverName: s.name,
+              }).title,
+              link: b.links[0],
+            },
+          ]
+        : [],
+    ),
   };
 }
 

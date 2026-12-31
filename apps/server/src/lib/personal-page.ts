@@ -52,6 +52,7 @@ summary.devh .n{margin-left:auto;font-weight:400;color:var(--muted)}summary.devh
 .drow{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--border)}.drow .name{flex:1;min-width:0}
 .drow .name small{display:block;margin:0;font-size:12px;color:var(--muted)}
 .devblk>.drow:first-child{border-top:0}
+@media(max-width:480px){.devblk .devblk .drow .name{flex-basis:100%}}
 .go{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--border);color:var(--accent);text-decoration:none;font-size:13px}.go svg{width:16px;height:16px}.go .grow{flex:1}
 .appb{display:flex;flex-direction:column;gap:8px}.appb+.appb{padding-top:12px;border-top:1px solid var(--border)}
 .appb h3{font-size:15px;margin:0}
@@ -286,13 +287,15 @@ export const appsLink = (token: string, anchor: string, label: string, os?: AppO
 
 /**
  * Блок устройства, свёрнут (details, без скрипта): заголовок - значок, имя и число строк,
- * внутри - строки серверов.
+ * внутри - строки серверов; с top (подписка) - сначала она, строки под ней свёрнуты.
  */
-export const deviceBlock = (o: { type: string; title: string; rows: string[] }) =>
+export const deviceBlock = (o: { type: string; title: string; rows: string[]; top?: string }) =>
   fold({
     head: `${deviceIcon(o.type)}${esc(capital(o.title))}`,
     n: o.rows.length,
-    body: o.rows.join(''),
+    body: o.top
+      ? `<div class="fold-b">${o.top}${fold({ head: 'Ссылки серверов', n: o.rows.length, body: o.rows.join('') })}</div>`
+      : o.rows.join(''),
   });
 
 /**

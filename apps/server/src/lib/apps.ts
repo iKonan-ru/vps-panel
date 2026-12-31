@@ -232,19 +232,13 @@ const APPS: AppDef[] = [
   {
     id: 'openflux',
     name: 'OpenFlux',
-    purpose: 'OpenFlux: ссылка openflux:// или QR',
+    purpose: 'OpenFlux: подписка, ссылка openflux:// или QR',
     platforms: {
       android: [
         {
           repo: 'p1neappleXpress/OpenFluxAndroid',
           asset: /^OpenFluxAndroid-[\d.]+-androidApp-universal-release\.apk$/,
           label: 'APK',
-        },
-        {
-          repo: 'damnurmum/OpenFlux-Android',
-          asset: /^OpenFlux-android-universal-release\.apk$/,
-          label: 'APK форка',
-          note: 'форк damnurmum/OpenFlux-Android',
         },
       ],
       ios: [

@@ -34,6 +34,7 @@ import {
   subAppsBlock,
 } from '../lib/personal-page.js';
 import type { SecretBox } from '../lib/secret-box.js';
+import { openfluxSubKey } from '../lib/subscription.js';
 import { wdttHashes } from '../lib/wdtt.js';
 import { zip } from '../lib/zip.js';
 
@@ -191,25 +192,38 @@ ${await copyStack(`${subBase}/sub/${c.token}/wdtt`, 'Скопировать по
 ${fold({ head: 'Ссылки серверов (PWDTT)', n: wd.length, body: items })}${appsLink(c.token, 'wdtt', 'Скачать qWDTT или PWDTT')}`,
       );
     }
-    // OpenFlux: канал на устройство на каждом сервере - по устройствам, как AWG
+    // OpenFlux: канал на устройство на каждом сервере - по устройствам, как AWG; у каждого своя
+    // подписка, ссылки серверов под ней свёрнуты (iPhone - только ссылки)
     const of = rows.filter((r) => r.b.service === 'openflux' && r.b.state === 'ok' && r.b.links[0]);
     if (of.length) {
       let items = '';
+      let subs = false;
       for (const d of devices) {
         const mine = of.filter((r) => r.b.deviceId === d.id);
         if (!mine.length) continue;
+        const key = openfluxSubKey(subBase, c.token, d);
         const list: string[] = [];
         for (const { b, s } of mine) {
           const link = b.links[0] ?? '';
           list.push(
-            `<div class="drow"><span class="name">${esc(serverTitle(s))}</span>${await linkBtn({ href: link, label: 'Подключить', copy: link, qr: link, primary: true, sm: true })}</div>`,
+            `<div class="drow"><span class="name">${esc(serverTitle(s))}</span>${await linkBtn({ href: link, label: 'Подключить', copy: link, qr: link, primary: !key, sm: true })}</div>`,
           );
         }
-        items += deviceBlock({ type: d.type, title: devTitle(d), rows: list });
+        if (key) subs = true;
+        const top = key
+          ? await linkBtn({
+              href: key,
+              label: 'Добавить подписку',
+              qr: key,
+              primary: true,
+              wide: true,
+            })
+          : '';
+        items += deviceBlock({ type: d.type, title: devTitle(d), rows: list, top });
       }
       body += card(
         'OpenFlux',
-        `<p class="hint">\u00abПодключить\u00bb открывает профиль в приложении OpenFlux. Каждая ссылка\u00a0\u2014 только для своего устройства.</p>${items}${appsLink(c.token, 'openflux', 'Скачать OpenFlux')}`,
+        `<p class="hint">${subs ? 'Добавьте подписку в приложение OpenFlux 3.7 или новее: серверы будут обновляться автоматически. Подписка и ссылки' : '\u00abПодключить\u00bb открывает профиль в приложении OpenFlux. Каждая ссылка'}\u00a0\u2014 только для своего устройства.</p>${items}${appsLink(c.token, 'openflux', 'Скачать OpenFlux')}`,
       );
     }
     // Расширение для браузера: Chrome - архив со ссылкой клиента внутри; Firefox - подписанное
@@ -416,7 +430,7 @@ ${appsLink(token, 'amneziawg', 'Скачать AmneziaWG', os)}`,
         'OpenFlux',
         await appBlock(
           'openflux',
-          'Есть для Android, iPhone (предварительная версия через TestFlight) и компьютера. Добавьте профиль ссылкой или QR-кодом.',
+          'Есть для Android, iPhone (предварительная версия через TestFlight) и компьютера. Добавьте подписку, на iPhone\u00a0\u2014 ссылки серверов.',
         ),
         'openflux',
       );

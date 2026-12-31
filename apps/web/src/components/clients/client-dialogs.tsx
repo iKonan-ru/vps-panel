@@ -3,6 +3,7 @@ import { pillLabel } from '@/components/clients/binding-pill';
 import { BrowserExtList } from '@/components/clients/browser-ext';
 import { DeviceSelect } from '@/components/device-select';
 import { MtLinksView } from '@/components/links/mt-links';
+import { OpenfluxLinksView } from '@/components/links/openflux-links';
 import { WdttLinksView } from '@/components/links/wdtt-links';
 import { useServerLabel } from '@/components/server-origin';
 import { Alert } from '@/components/ui/alert';
@@ -12,7 +13,6 @@ import { useConfirm } from '@/components/ui/confirm';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { LinkButton } from '@/components/ui/link-button';
-import { QrCode } from '@/components/ui/qr-code';
 import { api } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
 import { useQuery } from '@tanstack/react-query';
@@ -57,20 +57,8 @@ export function ProxyLinks({
       </div>
     );
   }
-  if (binding.service === 'openflux') {
-    const link = data.links[0] ?? '';
-    return (
-      <div className="flex flex-col gap-3">
-        <div className="text-[13px] text-muted">
-          Ссылка содержит ключ канала; канал рассчитан на одно устройство
-        </div>
-        <QrCode text={link} alt="QR-код ссылки OpenFlux" level="L" />
-        <LinkButton href={link} variant="primary" size="md" wide copyTitle="Скопировать ссылку">
-          Открыть в OpenFlux
-        </LinkButton>
-      </div>
-    );
-  }
+  if (binding.service === 'openflux')
+    return <OpenfluxLinksView link={data.links[0] ?? ''} sub={data.openfluxSub} />;
   return <MtLinksView links={data.links} label={binding.ref} />;
 }
 

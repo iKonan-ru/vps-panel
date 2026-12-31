@@ -99,7 +99,7 @@ describe('личная страница', () => {
     db.insert(gclientDevices)
       .values([
         { id: 'd1', clientId: 'c', name: 'Pixel', type: 'android' },
-        { id: 'd2', clientId: 'c', name: 'Mac', type: 'macos' },
+        { id: 'd2', clientId: 'c', name: 'iPhone', type: 'ios' },
       ])
       .run();
     db.insert(gclientBindings)
@@ -131,8 +131,16 @@ describe('личная страница', () => {
     expect(at('Прокси для Telegram')).toBeGreaterThan(0);
     expect(at('Прокси для Telegram')).toBeLessThan(at('VPN по подписке'));
     expect(at('VPN по подписке')).toBeLessThan(at('OpenFlux'));
-    // свёрнутые блоки: серверы прокси для Telegram и два устройства OpenFlux; развёрнутых нет
-    expect(r.body.match(/<details class="devblk"/g)).toHaveLength(3);
+    // свёрнутые блоки: серверы прокси для Telegram, два устройства OpenFlux и ссылки серверов под
+    // подпиской Android; развёрнутых нет
+    expect(r.body.match(/<details class="devblk"/g)).toHaveLength(4);
+    // подписка - только у Android: приложение для iPhone её не знает
+    const keys = [...r.body.matchAll(/href="(openflux:\/\/sub[^"]*)"/g)].map((m) => m[1] ?? '');
+    expect(keys.map(decodeURIComponent)).toEqual([
+      `openflux://sub?u=https://panel.example/sub/${token}/openflux/d1`,
+    ]);
+    expect(r.body).toContain('href="openflux://d1"');
+    expect(r.body).toContain('href="openflux://d2"');
     expect(r.body).not.toContain('<details class="devblk" open');
     await app.close();
   });

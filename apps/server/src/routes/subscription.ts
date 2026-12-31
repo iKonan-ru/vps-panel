@@ -8,6 +8,7 @@ import { FIREFOX_FILE, extensionVersion } from '../lib/extension.js';
 import { firefoxDir } from '../lib/firefox.js';
 import {
   buildBrowserSubscription,
+  buildOpenfluxSubscription,
   buildSubscription,
   buildWdttSubscription,
 } from '../lib/subscription.js';
@@ -67,6 +68,27 @@ export async function subscriptionRoutes(
       description: 'Серверы и пароли обновляются автоматически',
       updatedAt: new Date().toISOString(),
       version: 1,
+      profiles: s.profiles,
+    };
+  });
+
+  /**
+   * Подписка OpenFlux устройства: документ version 1 (docs/subscriptions.ru.md проекта OpenFlux);
+   * приложение обновляет её само - новые серверы и документы каналов приходят без участия человека.
+   */
+  app.get('/sub/:token/openflux/:deviceId', opts30, async (req, reply) => {
+    const { token, deviceId } = req.params as { token: string; deviceId: string };
+    reply.header('Cache-Control', 'no-store');
+    const s = /^[0-9a-f]{32}$/.test(token)
+      ? buildOpenfluxSubscription(opts.db, token, deviceId)
+      : null;
+    if (!s) return reply.code(404).type('text/plain').send('not found');
+    return {
+      version: 1,
+      title: title(s.name),
+      status: s.status,
+      expires: 0,
+      updateHours: 6,
       profiles: s.profiles,
     };
   });

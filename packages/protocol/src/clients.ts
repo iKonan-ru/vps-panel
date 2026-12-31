@@ -151,10 +151,14 @@ export interface GClientDetail {
   browserExt: GBrowserExt[];
 }
 
-/** Ссылки привязки; у WDTT - ещё по именам (qwdtt:// для обоих клиентов и wdtt://). */
+/**
+ * Ссылки привязки; у WDTT - ещё по именам (qwdtt:// для обоих клиентов и wdtt://), у OpenFlux -
+ * ключ подписки устройства (openflux://sub).
+ */
 export interface GBindingLinks {
   links: string[];
   wdtt?: { qwdtt: string; wdtt: string };
+  openfluxSub?: string;
 }
 
 /**

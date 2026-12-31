@@ -37,6 +37,7 @@ import { newId } from '../lib/ids.js';
 import { addOfDocs } from '../lib/openflux-docs.js';
 import type { SecretBox } from '../lib/secret-box.js';
 import { putSetting } from '../lib/settings.js';
+import { openfluxSubKey } from '../lib/subscription.js';
 
 const Id = z.object({ id: z.string() });
 const Name = z.string().trim().min(1, 'имя обязательно').max(64);
@@ -326,7 +327,7 @@ export async function gclientRoutes(
   /** Ссылки привязки из кэша (MTProxy - tg:// и t.me): в них секрет, не кэшируются браузером. */
   app.get('/api/gclients/:id/links/:bid', async (req, reply) => {
     const { id, bid } = z.object({ id: z.string(), bid: z.string() }).parse(req.params);
-    getClient(id);
+    const c = getClient(id);
     const b = db
       .select()
       .from(gclientBindings)
@@ -337,6 +338,11 @@ export async function gclientRoutes(
     const out: GBindingLinks = { links: b.links };
     // порядок ссылок WDTT задаёт сверка (wdttEnsure): qwdtt://, затем wdtt://
     if (b.service === 'wdtt') out.wdtt = { qwdtt: b.links[0] ?? '', wdtt: b.links[1] ?? '' };
+    if (b.service === 'openflux' && b.deviceId) {
+      const d = db.select().from(gclientDevices).where(eq(gclientDevices.id, b.deviceId)).get();
+      const key = d && openfluxSubKey(subBase, c.token, d);
+      if (key) out.openfluxSub = key;
+    }
     return out;
   });
 
